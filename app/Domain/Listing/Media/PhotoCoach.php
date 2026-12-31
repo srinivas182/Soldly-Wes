@@ -118,6 +118,8 @@ TXT;
             'coached_at' => now(),
         ])->save();
 
+        $this->frontAsCover($photo->refresh());
+
         DB::table('listing_ai_generations')->insert([
             'listing_id' => $listing->id,
             'user_id' => null,
@@ -130,6 +132,29 @@ TXT;
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+    }
+
+    /**
+     * The front of the property becomes the cover (Sprint 71.2, Wes's minutes of 31 Dec 2026), unless the seller has put
+     * the photos in their own order, or the cover is already a clean photo of the front.
+     */
+    private function frontAsCover(ListingMedia $photo): void
+    {
+        $listing = $photo->listing;
+        if ($listing === null || $listing->photos_arranged || $photo->room !== 'exterior' || $photo->is_hero) {
+            return;
+        }
+        $photos = $listing->media()->where('type', MediaType::Photo->value)->orderBy('position')->get();
+        $hero = $photos->first(fn (ListingMedia $p) => $p->is_hero);
+        $clean = fn (ListingMedia $p): bool => ! collect($p->checks ?? [])->contains(fn (array $c) => in_array($c['key'], ['too_small', 'duplicate', 'dark', 'blurry'], true));
+        if ($hero !== null && $hero->room === 'exterior' && $clean($hero)) {
+            return;
+        }
+        if (! $clean($photo)) {
+            return;
+        }
+        $others = array_values(array_map('intval', $photos->reject(fn (ListingMedia $p) => $p->id === $photo->id)->pluck('id')->all()));
+        app(MediaLibrary::class)->reorder($listing, MediaType::Photo, [$photo->id, ...$others]);
     }
 
     /**

@@ -303,9 +303,10 @@ export default function Studio({
     const aiFields = useRef<Set<string>>(new Set());
     const timer = useRef<number | undefined>(undefined);
 
+    // Sprint 71.2 (Wes's minutes, 31 Dec 2026): photos and documents come first, so "Write it for me" can use them.
     const steps = [
-        ...listing.sections.map((s) => ({ key: s.key, title: s.title })),
         { key: 'photos', title: 'Photos and documents' },
+        ...listing.sections.map((s) => ({ key: s.key, title: s.title })),
         { key: 'review', title: 'Review' },
     ];
     const current = steps[Math.min(step, steps.length - 1)];

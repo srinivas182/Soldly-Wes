@@ -178,6 +178,30 @@ class ListingAiTest extends TestCase
         $this->assertSame(['headline' => 'ai', 'description' => 'edited'], ListingStudio::assisted($this->listing->refresh()));
     }
 
+    public function test_the_writer_reads_the_photos_and_documents_and_asks_to_confirm_what_it_took_from_them(): void
+    {
+        // Sprint 71.2 (Wes's minutes, 31 Dec 2026): photos and documents go with the facts.
+        $this->addPhoto();
+        app(MediaLibrary::class)->add($this->listing, UploadedFile::fake()->createWithContent('report.pdf', "%PDF-1.4\nbuilding report"), MediaType::Document, $this->seller, 'private', 'building_report');
+        $this->ai->push(json_encode([
+            'headlines' => ['Three bedrooms with a stone kitchen'],
+            'description' => 'A three-bedroom house with stone benchtops.',
+            'to_confirm' => ['stone benchtops', 'new roof in 2024'],
+        ]));
+
+        $this->actingAs($this->seller)->postJson($this->url('ai/write'), ['tone' => 'warm'])->assertOk()
+            ->assertJsonPath('draft.to_confirm', ['stone benchtops', 'new roof in 2024']);
+
+        $content = $this->ai->calls[0]['content'];
+        $types = array_column($content, 'type');
+        $this->assertContains('image', $types);
+        $this->assertContains('document', $types);
+        $this->assertSame('application/pdf', collect($content)->firstWhere('type', 'document')['media_type']);
+        $this->assertStringStartsWith('Photo 1', $content[0]['text']);
+        $this->assertStringContainsString('Document (building report)', collect($content)->firstWhere(fn ($b) => $b['type'] === 'text' && str_starts_with($b['text'], 'Document'))['text']);
+        $this->assertStringContainsString('PHOTOS AND DOCUMENTS', end($content)['text']);
+    }
+
     public function test_quick_changes_rewrite_the_current_description(): void
     {
         $this->listing->forceFill(['description' => 'My own notes about the house.'])->save();

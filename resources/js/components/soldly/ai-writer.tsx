@@ -158,6 +158,11 @@ export function AiWriter({ base, ai, photos, hasDescription, disabled, onListing
 
             <OwnWords base={base} value={words} onChange={setWords} voice={ai.voice ?? false} disabled={disabled} />
 
+            {/* Sprint 71.2: what the AI reads, so the seller knows why photos and documents come first. */}
+            <p className="text-brand-muted text-sm">
+                The AI reads your photos, documents, features and your own words. Anything it took from them is listed for you to check.
+            </p>
+
             <div className="flex flex-wrap items-end gap-3">
                 <label className="text-sm font-medium">
                     Tone

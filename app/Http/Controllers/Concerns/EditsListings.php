@@ -329,6 +329,9 @@ trait EditsListings
             'ids.*' => ['integer'],
         ]);
         $library->reorder($model, MediaType::from($data['type']), array_values(array_map('intval', $data['ids'])));
+        if ($data['type'] === 'photo') {
+            $model->forceFill(['photos_arranged' => true])->save(); // Sprint 71.2: their order, their cover, from now on
+        }
 
         return $this->mediaResponse($model, $library, $studio);
     }

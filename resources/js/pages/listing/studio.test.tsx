@@ -89,6 +89,8 @@ describe('Listing Studio', () => {
                 docKinds={{ disclosure: 'Disclosure document' }}
             />,
         );
+        // Sprint 71.2: the Studio opens on Photos and documents; the facts come next.
+        fireEvent.click(screen.getByRole('button', { name: /Next: Property/ }));
 
         const bedrooms = screen.getByLabelText(/Bedrooms/);
         fireEvent.change(bedrooms, { target: { value: '4' } });
@@ -118,6 +120,8 @@ describe('Listing Studio', () => {
                 docKinds={{ disclosure: 'Disclosure document' }}
             />,
         );
+        // Sprint 71.2: the Studio opens on Photos and documents; the facts come next.
+        fireEvent.click(screen.getByRole('button', { name: /Next: Property/ }));
 
         fireEvent.change(screen.getByLabelText(/Bedrooms/), { target: { value: '4' } });
         await act(async () => {
@@ -127,6 +131,23 @@ describe('Listing Studio', () => {
         expect(screen.getByText(/This page is out of date. Refresh the page to keep saving./)).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument();
         expect(screen.queryByText(/Check the highlighted fields/)).toBeNull();
+    });
+
+    it('opens on Photos and documents, before the facts and the headline (Sprint 71.2)', () => {
+        render(
+            <Studio
+                area="seller"
+                base="/seller/listings/l1"
+                listing={listing}
+                canEdit
+                lockReason={null}
+                media={[]}
+                mediaLimits={limits}
+                docKinds={{ disclosure: 'Disclosure document' }}
+            />,
+        );
+        expect(screen.getByText(/Step 1 of/)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /Next: Property/ })).toBeInTheDocument();
     });
 
     it('moves through the steps and ends with what is still missing', () => {
@@ -142,6 +163,8 @@ describe('Listing Studio', () => {
                 docKinds={{ disclosure: 'Disclosure document' }}
             />,
         );
+        // Sprint 71.2: the Studio opens on Photos and documents; the facts come next.
+        fireEvent.click(screen.getByRole('button', { name: /Next: Property/ }));
 
         expect(screen.getByRole('heading', { name: 'Property' })).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: /Next: Features/ }));
@@ -196,6 +219,8 @@ describe('Listing Studio', () => {
                 docKinds={{}}
             />,
         );
+        // Sprint 71.2: the Studio opens on Photos and documents; the facts come next.
+        fireEvent.click(screen.getByRole('button', { name: /Next: Property/ }));
 
         expect(screen.getByText(/Your listing is live. Changes save as you go/)).toBeInTheDocument();
         expect(screen.getByLabelText(/Property type/)).toBeDisabled();
@@ -216,6 +241,8 @@ describe('Listing Studio', () => {
                 docKinds={{}}
             />,
         );
+        // Sprint 71.2: the Studio opens on Photos and documents; the facts come next.
+        fireEvent.click(screen.getByRole('button', { name: /Next: Property/ }));
 
         expect(screen.getByText('Your listing is waiting for approval.')).toBeInTheDocument();
         expect(screen.queryByText(/Changes save as you go/)).not.toBeInTheDocument(); // Sprint 26.5
