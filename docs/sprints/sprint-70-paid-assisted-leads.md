@@ -253,3 +253,20 @@ site: Mia is signed in on Soldly Homes, not on the agency's own website. It is l
 one sign-in across soldsolo.com.au.
 
 **Tests:** `RetestSetTwoTest::test_the_demo_code_works_even_before_a_code_was_asked_for_on_the_demo_site_only`.
+
+## 70.13 One sign-in across soldsolo.com.au (owner decision, 31 Dec 2026)
+
+Parul's retest found blank buyer forms on an agency listing (31 Ocean Parade, Bayview, on northbank.soldsolo.com.au)
+while they filled in on Soldly Homes. Sign-in belonged to one site: Mia was signed in on homes.soldsolo.com.au only.
+
+- Signing in on the platform domain, Soldly Homes or any agency website under it now signs you in on all of them,
+  and signing out signs you out of all of them. Forms fill in on every listing a signed-in buyer opens.
+- An agency on its own domain (not under soldsolo.com.au) keeps a sign-in of its own: browsers only send a cookie to
+  the domain it belongs to.
+- The shared cookie has a new name, so everyone signs in once more after the release.
+- Safe to share: every subdomain runs this app and no agency can run scripts of its own on its pages.
+  `SOLDLY_SHARED_SIGN_IN=false` turns it off; an explicit `SESSION_DOMAIN` always wins.
+
+**Market check:** none needed; this fixes agreed behaviour (a signed-in buyer's details fill in on listings).
+
+**Tests:** `SharedSignInTest` (4 tests).

@@ -25,6 +25,7 @@ use App\Http\Middleware\ScanUploads;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\ServerTiming;
 use App\Http\Middleware\SetCurrentAgency;
+use App\Http\Middleware\ShareSignInAcrossSubdomains;
 use App\Http\Middleware\ThrottlePerRoute;
 use App\Http\Middleware\WidgetAccess;
 use App\Support\ErrorAlerts;
@@ -53,6 +54,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(RecordRequestHealth::class); // Sprint 49.6: the release health gate
         $middleware->encryptCookies(except: ['soldly_cell']); // read by the edge as plain text
         $middleware->prepend(RedirectLegacyHosts::class);
+        $middleware->prepend(ShareSignInAcrossSubdomains::class); // Sprint 70.13: one sign-in across the platform's subdomains
         $middleware->web(append: [
             ScanUploads::class, // Sprint 62.1: every uploaded file is checked before a controller sees it
             EndSignedOutSessions::class, // Sprint 62.2: devices signed out from elsewhere

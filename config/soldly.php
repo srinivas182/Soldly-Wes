@@ -187,6 +187,9 @@ return [
     | On by default (owner, 29 Dec 2026, Sprint 70.6): the main site serves agencies, solo agents and private
     | sellers. HQ can still close it from the Private selling desk.
     */
+    // Sprint 70.13: one sign-in across the platform's subdomains (Soldly Homes and agency websites). Off: one per site.
+    'shared_sign_in' => (bool) env('SOLDLY_SHARED_SIGN_IN', true),
+
     'hq_private_sales' => (bool) env('SOLDLY_HQ_PRIVATE_SALES', true),
 
     'house' => [
