@@ -129,8 +129,12 @@ function PortalLaunchEditor({ rules }: { rules: PortalLaunchRules }) {
 }
 
 /** Sprint 70.1: what an agency pays HQ for an assisted seller lead. */
-function LeadFeeEditor({ rules }: { rules: { fee_cents: number; credit_days: number } }) {
-    const { data, setData, put, processing, errors } = useForm({ fee: String(rules.fee_cents / 100) });
+function LeadFeeEditor({ rules }: { rules: { fee_cents: number; credit_days: number; max_agents?: number; wait_hours?: number } }) {
+    const { data, setData, put, processing, errors } = useForm({
+        fee: String(rules.fee_cents / 100),
+        max_agents: String(rules.max_agents ?? 3),
+        wait_hours: String(rules.wait_hours ?? 4),
+    });
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
         put('/admin/pricing/lead-fee', { preserveScroll: true });
@@ -139,9 +143,10 @@ function LeadFeeEditor({ rules }: { rules: { fee_cents: number; credit_days: num
     return (
         <form onSubmit={submit} className="space-y-3">
             <p className="text-sm">
-                When a home owner asks for a local agent, verified agents who cover the suburb are told. With a fee, the first to accept pays it on
-                their agency&rsquo;s next invoice and gets the seller to themselves. They can ask for it back within {rules.credit_days} days if the
-                seller can&rsquo;t be reached; you decide on the Assisted sellers page. Set $0 to keep leads free, shared by the first three agents.
+                When a home owner asks for a local agent, they choose the verified agents who cover their suburb, and only those agents are told. If
+                none accepts in time, the owner is asked to choose more. With a fee, the first to accept pays it on their agency&rsquo;s next invoice
+                and gets the seller to themselves. They can ask for it back within {rules.credit_days} days if the seller can&rsquo;t be reached; you
+                decide on the Assisted sellers page. Set $0 to keep leads free, shared by the first three agents.
             </p>
             <Field id="lead-fee" label="Lead fee ($, before GST)" error={errors.fee}>
                 <input
@@ -156,6 +161,31 @@ function LeadFeeEditor({ rules }: { rules: { fee_cents: number; credit_days: num
             <p id="lead-fee-note" className="text-brand-muted text-sm">
                 {free ? 'Leads are free and shared by up to three agents.' : 'One agency per lead. GST is added on the invoice.'}
             </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+                <Field id="max-agents" label="Agents an owner can choose" error={errors.max_agents}>
+                    <select
+                        id="max-agents"
+                        className={`${input} max-w-40`}
+                        value={data.max_agents}
+                        onChange={(e) => setData('max_agents', e.target.value)}
+                    >
+                        {['3', '4', '5'].map((n) => (
+                            <option key={n} value={n}>
+                                {n}
+                            </option>
+                        ))}
+                    </select>
+                </Field>
+                <Field id="wait-hours" label="Hours before the owner is asked to choose more (business hours)" error={errors.wait_hours}>
+                    <input
+                        id="wait-hours"
+                        inputMode="decimal"
+                        className={`${input} max-w-40`}
+                        value={data.wait_hours}
+                        onChange={(e) => setData('wait_hours', e.target.value)}
+                    />
+                </Field>
+            </div>
             <button
                 type="submit"
                 disabled={processing}
@@ -189,7 +219,7 @@ interface PricingProps {
     };
     gst?: { percent: number; registered: boolean; old_prices: { agency: string; plan: string; next_bill: string | null }[] };
     portalLaunches?: PortalLaunchRules;
-    leadFee?: { fee_cents: number; credit_days: number };
+    leadFee?: { fee_cents: number; credit_days: number; max_agents?: number; wait_hours?: number };
     srePackagesEnabled?: boolean;
     templates?: { key: string; name: string }[];
     channels?: Record<string, string>;

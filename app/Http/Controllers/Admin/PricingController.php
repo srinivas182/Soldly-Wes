@@ -10,6 +10,7 @@ use App\Domain\Billing\Gst;
 use App\Domain\Billing\Models\Order;
 use App\Domain\Compliance\Contracts\ContractBundles;
 use App\Domain\Compliance\Contracts\ContractOrder;
+use App\Domain\Leads\AppraisalMatches;
 use App\Domain\Leads\AssistedLeadFees;
 use App\Domain\Marketing\Models\AgencyPlan;
 use App\Domain\Marketing\Models\SellerPackage;
@@ -108,7 +109,8 @@ class PricingController extends Controller
                 ])->values(),
             ],
             'founding' => app(FoundingOffer::class)->settings(), // Sprint 52.2
-            'leadFee' => ['fee_cents' => app(AssistedLeadFees::class)->feeCents(), 'credit_days' => AssistedLeadFees::CREDIT_DAYS], // Sprint 70.1
+            'leadFee' => ['fee_cents' => app(AssistedLeadFees::class)->feeCents(), 'credit_days' => AssistedLeadFees::CREDIT_DAYS, // Sprint 70.1
+                'max_agents' => app(AppraisalMatches::class)->maxChoices(), 'wait_hours' => round(app(AppraisalMatches::class)->waitMinutes() / 60, 1)], // Sprint 71.6
             'liveDemoUrl' => (string) $settings->get(LiveDemo::SETTING, ''), // Sprint 52.4
             'savings' => [
                 'commission_rate' => $settings->float('savings.commission_rate'),
@@ -258,10 +260,18 @@ class PricingController extends Controller
     /** What an agency pays HQ for an assisted seller lead; $0 keeps leads free and shared by three (Sprint 70.1). */
     public function updateLeadFee(Request $request, AssistedLeadFees $fees): RedirectResponse
     {
-        $data = $request->validate(['fee' => ['required', 'numeric', 'min:0', 'max:5000']]);
+        $data = $request->validate(['fee' => ['required', 'numeric', 'min:0', 'max:5000'],
+            // Sprint 71.6: how many agents an owner chooses, and how long they wait before choosing more.
+            'max_agents' => ['sometimes', 'integer', 'between:3,5'], 'wait_hours' => ['sometimes', 'numeric', 'between:1,48']]);
         $user = $request->user();
         abort_if($user === null, 403);
         $fees->setFee($this->cents($data['fee']), $user);
+        if (isset($data['max_agents'])) {
+            app(Settings::class)->set(AppraisalMatches::MAX_SETTING, (int) $data['max_agents']);
+        }
+        if (isset($data['wait_hours'])) {
+            app(Settings::class)->set(AppraisalMatches::WAIT_SETTING, (int) round((float) $data['wait_hours'] * 60));
+        }
 
         return back()->with('status', 'lead-fee-saved');
     }

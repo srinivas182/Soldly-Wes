@@ -76,9 +76,10 @@ describe('Appraisal request', () => {
         expect(post).toHaveBeenCalledWith('/appraisal', expect.objectContaining({ agents: [1], address: '7 Elm Court', consent: true }));
     });
 
-    it('with nobody picked, matches the owner with agents who cover the suburb', () => {
+    it('with nobody picked, the owner chooses agents who cover the suburb (Sprint 71.6)', () => {
         render(<Appraisal {...props} agents={[]} />);
-        expect(screen.getByText('Match me with agents who cover my suburb')).toBeInTheDocument();
+        expect(screen.getByText('Choose local agents who cover your suburb')).toBeInTheDocument();
+        expect(screen.getByText(/choose up to 3 agents\. Only the agents you choose are told\./)).toBeInTheDocument();
         expect(screen.getByText(/The first 3 to accept get your details/)).toBeInTheDocument();
         expect(screen.getByLabelText(/accept my request first/)).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Send my request' })).not.toBeDisabled();

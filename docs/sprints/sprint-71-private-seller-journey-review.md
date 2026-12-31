@@ -211,6 +211,20 @@ pays the lead fee and gets the seller.
 - Only the chosen agents get the request; the first to accept wins, the others are told it was taken.
 - If none of the chosen agents accepts within the time HQ sets, the seller is asked to choose more.
 
+**Built (71.6).** `AppraisalMatches` (open, choices, addAgents, moreChoices, tick), on top of "match me with agents".
+- Ask for a free appraisal (`/appraisal`): once the seller types their suburb, the agents who cover it are listed
+  (`GET /appraisal/agents`), most sales in the last year first, with photo, agency, licence check, sales, homes for sale
+  and rating. They tick up to the number HQ sets; only the ticked agents are offered the request.
+- First to accept wins (one agency when HQ charges a lead fee; three while leads are free, as before). When the places
+  are filled, the agents still waiting get "The appraisal request in Manly has been taken" and nothing is charged.
+- If none of the chosen agents accepts within HQ's wait (business hours), or all of them decline, the seller gets
+  "Choose more agents" with a signed link (`/appraisal/more/{id}`, valid until the request closes) listing the agents
+  not asked yet. Choosing them asks them and restarts the wait.
+- HQ: Admin → Pricing → lead fee: "Agents an owner can choose" (3, 4 or 5; default 3) and "Hours before the owner is
+  asked to choose more" (default 4).
+- Requests made without choosing (older links, or a suburb whose list did not load) still go to every covering agent.
+- Tests: `tests/Feature/MainSite/ChooseAgentsTest.php` (4), `choose-agents.test.tsx`.
+
 ## 9. Simple journey
 
 **We build (71.7).** A count of steps and clicks for each seller task, before and after (target: list a home in 7
