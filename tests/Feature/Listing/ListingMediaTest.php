@@ -36,13 +36,13 @@ class ListingMediaTest extends TestCase
     }
 
     /** A JPEG with a picture that has edges (so it is not "blurry"), optionally with an EXIF orientation and GPS-looking data. */
-    private function jpeg(int $w, int $h, ?int $orientation = null, int $brightness = 200): string
+    private function jpeg(int $w, int $h, ?int $orientation = null, int $brightness = 200, int $step = 20): string
     {
         $img = imagecreatetruecolor($w, $h);
         imagefill($img, 0, 0, (int) imagecolorallocate($img, $brightness, $brightness, $brightness));
         $dark = (int) imagecolorallocate($img, 10, 10, 10);
-        for ($x = 0; $x < $w; $x += 20) {
-            imagefilledrectangle($img, $x, 0, $x + 9, $h, $dark);
+        for ($x = 0; $x < $w; $x += $step) {
+            imagefilledrectangle($img, $x, 0, $x + intdiv($step, 2) - 1, $h, $dark);
         }
         if ($brightness < 50) {
             imagefill($img, 0, 0, (int) imagecolorallocate($img, $brightness, $brightness, $brightness));
@@ -118,9 +118,10 @@ class ListingMediaTest extends TestCase
     {
         config(['listing.media.max_photos' => 3]);
         foreach ([1, 2, 3] as $i) {
-            $this->upload('photo', UploadedFile::fake()->createWithContent("p{$i}.jpg", $this->jpeg(1600, 1200)))->assertOk();
+            // Different photos each time: the same photo again is refused since Sprint 71.2.
+            $this->upload('photo', UploadedFile::fake()->createWithContent("p{$i}.jpg", $this->jpeg(1600, 1200, step: 20 + 60 * $i)))->assertOk();
         }
-        $this->upload('photo', UploadedFile::fake()->createWithContent('p4.jpg', $this->jpeg(1600, 1200)))
+        $this->upload('photo', UploadedFile::fake()->createWithContent('p4.jpg', $this->jpeg(1600, 1200, step: 300)))
             ->assertStatus(422)->assertJsonPath('errors.file.0', 'You can add up to 3 photos. Remove one to add another.');
 
         [$a, $b, $c] = ListingMedia::query()->orderBy('position')->pluck('id')->all();

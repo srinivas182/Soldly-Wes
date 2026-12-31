@@ -274,7 +274,7 @@ trait EditsListings
 
         $file = $request->file('file');
         abort_unless($file instanceof UploadedFile, 422);
-        $media = $library->add($model, $file, MediaType::from($data['type']), $this->editor($request), $data['visibility'] ?? null, $data['doc_kind'] ?? null);
+        $media = $library->add($model, $file, MediaType::from($data['type']), $this->editor($request), $data['visibility'] ?? null, $data['doc_kind'] ?? null, refuseRepeats: true);
         if ($media->type === MediaType::Photo) {
             CoachPhoto::dispatch($media->id);
         }
@@ -329,6 +329,9 @@ trait EditsListings
             'ids.*' => ['integer'],
         ]);
         $library->reorder($model, MediaType::from($data['type']), array_values(array_map('intval', $data['ids'])));
+        if ($data['type'] === 'photo') {
+            $model->forceFill(['photos_arranged' => true])->save(); // Sprint 71.2: their order, their cover, from now on
+        }
 
         return $this->mediaResponse($model, $library, $studio);
     }

@@ -183,9 +183,19 @@ TXT;
                 .'don\'t show (for example a view, a renovation, a distance), so the seller can check them. Use [] if none.';
         }
 
+        // Sprint 71.2 (Wes's minutes, 31 Dec 2026): the photos and documents go with the facts, so the draft can say what
+        // the seller has shown, not only what they typed. Anything taken from them comes back in "to_confirm".
+        [$seen, $shown] = $this->photosAndDocuments($listing);
+        if ($seen !== []) {
+            $ask .= "\n\nPHOTOS AND DOCUMENTS: the seller's photos (each named with its room) and documents are attached. You may use "
+                .'what is clearly visible in a photo or plainly stated in a document. Never guess beyond that: no views unless one is in a photo, '
+                .'no brands, ages, sizes or condition judgements. Also return "to_confirm": a list of short phrases (at most 8) you used from '
+                .'the photos or documents that the facts don\'t show, so the seller can check them. Use [] if none.';
+        }
+
         // An agency's brand voice (Sprint 12.1) is added to the writing rules.
         $rules = Brand::text($listing->agency_id !== null ? trim(self::WRITER_RULES."\n".app(BrandKits::class)->forListing($listing)->voice()) : self::WRITER_RULES);
-        $result = $this->run(fn () => $this->ai->complete((string) config('ai.models.writer'), $rules, [['type' => 'text', 'text' => $ask]], 1500));
+        $result = $this->run(fn () => $this->ai->complete((string) config('ai.models.writer'), $rules, [...$seen, ['type' => 'text', 'text' => $ask]], 1500));
         $json = $result->json();
 
         $headlines = array_values(array_filter(array_map(
@@ -198,13 +208,50 @@ TXT;
         }
 
         $issues = $this->wording->check(implode("\n", $headlines)."\n".$description, $listing);
-        $toConfirm = $ownWords !== null && $ownWords !== '' ? array_values(array_slice(array_filter(array_map(
+        $toConfirm = ($ownWords !== null && $ownWords !== '') || $seen !== [] ? array_values(array_slice(array_filter(array_map(
             fn ($c) => is_string($c) ? Str::limit(Str::squish($c), 80, '') : '',
             (array) ($json['to_confirm'] ?? []),
         ), fn (string $c) => $c !== ''), 0, 8)) : [];
-        $this->log($listing, $by, 'write', $result, ['facts' => $facts, 'tone' => $tone, 'change' => $change, 'own_words' => $ownWords !== null && $ownWords !== ''], ['headlines' => $headlines, 'description' => $description, 'issues' => $issues, 'to_confirm' => $toConfirm]);
+        $this->log($listing, $by, 'write', $result, ['facts' => $facts, 'tone' => $tone, 'change' => $change, 'own_words' => $ownWords !== null && $ownWords !== '', 'shown' => $shown], ['headlines' => $headlines, 'description' => $description, 'issues' => $issues, 'to_confirm' => $toConfirm]);
 
         return ['headlines' => array_slice($headlines, 0, 3), 'description' => $description, 'issues' => $issues, 'to_confirm' => $toConfirm];
+    }
+
+    /**
+     * The photos (in the order buyers see them, each named with its room) and up to two PDF documents, as content
+     * blocks for the writer (Sprint 71.2), and what was sent, for the log.
+     *
+     * @return array{0: list<array{type: 'text', text: string}|array{type: 'image'|'document', media_type: string, data: string}>, 1: array{photos: list<int>, documents: list<int>}}
+     */
+    private function photosAndDocuments(Listing $listing): array
+    {
+        $blocks = [];
+        $shown = ['photos' => [], 'documents' => []];
+        $photos = $listing->media()->where('type', MediaType::Photo->value)->orderBy('position')->limit((int) config('ai.max_photos_for_writing', 8))->get();
+        foreach ($photos as $i => $photo) {
+            /** @var ListingMedia $photo */
+            $bytes = $this->store->get($photo->variant_paths['medium'] ?? (string) $photo->path);
+            if ($bytes === null) {
+                continue;
+            }
+            $room = PhotoCoach::ROOMS[$photo->room ?? ''] ?? null;
+            $blocks[] = ['type' => 'text', 'text' => 'Photo '.($i + 1).($room !== null ? " ({$room})" : '').':'];
+            $blocks[] = ['type' => 'image', 'media_type' => 'image/jpeg', 'data' => base64_encode($bytes)];
+            $shown['photos'][] = $photo->id;
+        }
+        $documents = $listing->media()->where('type', MediaType::Document->value)->where('path', 'like', '%.pdf')->orderBy('position')->limit(2)->get();
+        foreach ($documents as $doc) {
+            /** @var ListingMedia $doc */
+            $bytes = $this->store->get((string) $doc->path);
+            if ($bytes === null || strlen($bytes) > (int) config('ai.max_document_bytes', 4_000_000)) {
+                continue; // too large to send whole: the writer goes on without it
+            }
+            $blocks[] = ['type' => 'text', 'text' => 'Document ('.str_replace('_', ' ', (string) ($doc->doc_kind ?? 'other')).'):'];
+            $blocks[] = ['type' => 'document', 'media_type' => 'application/pdf', 'data' => base64_encode($bytes)];
+            $shown['documents'][] = $doc->id;
+        }
+
+        return [$blocks, $shown];
     }
 
     /**

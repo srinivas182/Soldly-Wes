@@ -39,12 +39,12 @@ class PhotoEnhanceTest extends TestCase
         $this->listing = Listing::factory()->create(['agency_id' => null, 'seller_id' => $this->seller->id, 'category' => PropertyCategory::Residential, 'seller_package_id' => $package->id]);
     }
 
-    private function jpeg(int $shade): string
+    private function jpeg(int $shade, int $step = 40): string
     {
         $img = imagecreatetruecolor(1600, 1067);
         imagefill($img, 0, 0, (int) imagecolorallocate($img, $shade, $shade, $shade));
-        for ($x = 0; $x < 1600; $x += 40) {
-            imagefilledrectangle($img, $x, 0, $x + 20, 500, (int) imagecolorallocate($img, 10, 10, 10));
+        for ($x = 0; $x < 1600; $x += $step) {
+            imagefilledrectangle($img, $x, 0, $x + intdiv($step, 2), 500, (int) imagecolorallocate($img, 10, 10, 10));
         }
         ob_start();
         imagejpeg($img, null, 90);
@@ -54,7 +54,9 @@ class PhotoEnhanceTest extends TestCase
 
     private function photo(): ListingMedia
     {
-        $this->actingAs($this->seller)->post("/seller/listings/{$this->listing->public_id}/media", ['type' => 'photo', 'file' => UploadedFile::fake()->createWithContent('p.jpg', $this->jpeg(120))], ['Accept' => 'application/json'])->assertOk();
+        // A different photo each time: the same photo again is refused since Sprint 71.2.
+        $step = 40 + 70 * ListingMedia::query()->count();
+        $this->actingAs($this->seller)->post("/seller/listings/{$this->listing->public_id}/media", ['type' => 'photo', 'file' => UploadedFile::fake()->createWithContent('p.jpg', $this->jpeg(120, $step))], ['Accept' => 'application/json'])->assertOk();
 
         return ListingMedia::query()->latest('id')->firstOrFail();
     }

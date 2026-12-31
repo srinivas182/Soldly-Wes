@@ -90,9 +90,34 @@ class PhotoCoachTest extends TestCase
         $this->assertGreaterThan(6, ImageProcessor::distance($a, $other));
 
         $this->upload($this->jpeg(1600, 1200))->assertOk();
-        $this->upload($this->jpeg(1600, 1200), 'again.jpg')->assertOk()
-            ->assertJsonPath('media.1.checks.0.key', 'duplicate')
-            ->assertJsonPath('media.1.checks.0.message', 'Looks the same as photo 1. Buyers notice repeats; remove one or choose a different angle.');
+        // Sprint 71.2 (Wes's minutes): the same photo again is refused, not kept with a warning.
+        $this->upload($this->jpeg(1600, 1200), 'again.jpg')->assertStatus(422)
+            ->assertJsonValidationErrors(['file' => 'You already have this photo (photo 1). Choose a different photo or angle.']);
+        $this->assertSame(1, $this->listing->media()->count());
+        // A different shot goes in.
+        $this->upload($this->jpeg(1600, 1200, seed: 300), 'other.jpg')->assertOk();
+        $this->assertSame(2, $this->listing->media()->count());
+    }
+
+    public function test_the_front_of_the_property_becomes_the_cover_until_the_seller_orders_the_photos(): void
+    {
+        // Sprint 71.2 (Wes's minutes, 31 Dec 2026).
+        $this->fakeAi('{"room": "kitchen", "confidence": 90, "privacy": []}', '{"room": "exterior", "confidence": 95, "privacy": []}');
+        $this->upload($this->jpeg(1600, 1200))->assertOk();
+        $this->upload($this->jpeg(1600, 1200, seed: 300), 'front.jpg')->assertOk();
+
+        $front = ListingMedia::query()->where('room', 'exterior')->sole();
+        $this->assertTrue($front->is_hero);
+        $this->assertSame(1, $front->position);
+        $this->assertFalse(ListingMedia::query()->where('room', 'kitchen')->sole()->is_hero);
+
+        // Once the seller puts the photos in their own order, the AI leaves their cover alone.
+        $kitchen = ListingMedia::query()->where('room', 'kitchen')->sole();
+        $this->actingAs($this->seller)->putJson("/seller/listings/{$this->listing->public_id}/media/order", ['type' => 'photo', 'ids' => [$kitchen->id, $front->id]])->assertOk();
+        $this->assertTrue($this->listing->refresh()->photos_arranged);
+        $this->fakeAi('{"room": "exterior", "confidence": 95, "privacy": []}');
+        $this->upload($this->jpeg(1600, 1200, seed: 77), 'front2.jpg')->assertOk();
+        $this->assertTrue($kitchen->refresh()->is_hero);
     }
 
     public function test_new_photos_are_labelled_and_checked_for_privacy_without_using_ai_requests(): void

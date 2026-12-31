@@ -27,15 +27,18 @@ class MediaLibrary
     /** Hashes this close (out of 64 bits) are the same shot, give or take a little cropping or light. */
     private const DUPLICATE_DISTANCE = 6;
 
+    /** This close, it is the same photo added again: refused (Sprint 71.2, Wes's minutes of 31 Dec 2026). */
+    private const SAME_PHOTO_DISTANCE = 2;
+
     public function __construct(private readonly MediaStore $store, private readonly ImageProcessor $images, private readonly AuditLogger $audit) {}
 
     /**
      * @throws ValidationException
      */
-    public function add(Listing $listing, UploadedFile $file, MediaType $type, User $by, ?string $visibility = null, ?string $docKind = null): ListingMedia
+    public function add(Listing $listing, UploadedFile $file, MediaType $type, User $by, ?string $visibility = null, ?string $docKind = null, bool $refuseRepeats = false): ListingMedia
     {
         return $this->addBytes($listing, (string) file_get_contents((string) $file->getRealPath()), $file->getClientOriginalName(), $type, $by, $visibility, $docKind,
-            (string) $file->getMimeType(), strtolower($file->getClientOriginalExtension() ?: 'bin'));
+            (string) $file->getMimeType(), strtolower($file->getClientOriginalExtension() ?: 'bin'), $refuseRepeats);
     }
 
     /**
@@ -43,7 +46,7 @@ class MediaLibrary
      *
      * @throws ValidationException
      */
-    public function addBytes(Listing $listing, string $bytes, string $originalName, MediaType $type, User $by, ?string $visibility = null, ?string $docKind = null, string $mime = 'application/octet-stream', string $extension = 'bin'): ListingMedia
+    public function addBytes(Listing $listing, string $bytes, string $originalName, MediaType $type, User $by, ?string $visibility = null, ?string $docKind = null, string $mime = 'application/octet-stream', string $extension = 'bin', bool $refuseRepeats = false): ListingMedia
     {
         $this->assertRoom($listing, $type);
         $isPdf = str_starts_with($bytes, '%PDF');
@@ -72,14 +75,19 @@ class MediaLibrary
             } catch (InvalidArgumentException $e) {
                 throw ValidationException::withMessages(['file' => $e->getMessage()]);
             }
+            $twin = $type === MediaType::Photo ? $this->twinOf($listing, $processed['phash']) : null;
+            // Only a person adding photos in the Studio is stopped; an import keeps every photo it was given, with the warning.
+            if ($refuseRepeats && $twin !== null && $twin['distance'] <= self::SAME_PHOTO_DISTANCE) {
+                throw ValidationException::withMessages(['file' => "You already have this photo (photo {$twin['position']}). Choose a different photo or angle."]);
+            }
             $paths = [];
             foreach ($processed['variants'] as $name => $jpeg) {
                 $paths[$name] = "{$folder}/{$name}.jpg";
                 $this->store->put($paths[$name], $jpeg, 'image/jpeg');
             }
             $checks = $processed['checks'];
-            if ($type === MediaType::Photo && ($twin = $this->twinOf($listing, $processed['phash'])) !== null) {
-                $checks[] = ['key' => 'duplicate', 'message' => "Looks the same as photo {$twin}. Buyers notice repeats; remove one or choose a different angle."];
+            if ($twin !== null) {
+                $checks[] = ['key' => 'duplicate', 'message' => "Looks very like photo {$twin['position']}. Buyers notice repeats; remove one or choose a different angle."];
             }
             $attributes += ['path' => $paths['original'], 'mime_type' => 'image/jpeg', 'width' => $processed['width'], 'height' => $processed['height'],
                 'variant_paths' => $paths, 'checks' => $checks, 'phash' => $type === MediaType::Photo ? $processed['phash'] : null,
@@ -199,16 +207,23 @@ class MediaLibrary
     }
 
     /** The position of a photo already on the listing that looks the same, if any. */
-    private function twinOf(Listing $listing, string $hash): ?int
+    /**
+     * The closest photo already on the listing, if it is near enough to be a repeat.
+     *
+     * @return array{position: int, distance: int}|null
+     */
+    private function twinOf(Listing $listing, string $hash): ?array
     {
+        $best = null;
         $photos = $listing->media()->where('type', MediaType::Photo->value)->whereNotNull('phash')->orderBy('position')->get(['position', 'phash']);
         foreach ($photos as $photo) {
-            if (ImageProcessor::distance((string) $photo->phash, $hash) <= self::DUPLICATE_DISTANCE) {
-                return $photo->position;
+            $distance = ImageProcessor::distance((string) $photo->phash, $hash);
+            if ($distance <= self::DUPLICATE_DISTANCE && ($best === null || $distance < $best['distance'])) {
+                $best = ['position' => (int) $photo->position, 'distance' => $distance];
             }
         }
 
-        return null;
+        return $best;
     }
 
     /**

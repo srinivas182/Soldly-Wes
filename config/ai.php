@@ -48,4 +48,7 @@ return [
 
     // Photos sent for feature suggestions (medium size, about 800 pixels).
     'max_photos_for_features' => 10,
+    // Sprint 71.2: photos and PDF documents sent with "Write it for me" (a larger PDF is left out).
+    'max_photos_for_writing' => 8,
+    'max_document_bytes' => 4_000_000,
 ];
