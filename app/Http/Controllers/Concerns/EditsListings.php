@@ -274,7 +274,7 @@ trait EditsListings
 
         $file = $request->file('file');
         abort_unless($file instanceof UploadedFile, 422);
-        $media = $library->add($model, $file, MediaType::from($data['type']), $this->editor($request), $data['visibility'] ?? null, $data['doc_kind'] ?? null);
+        $media = $library->add($model, $file, MediaType::from($data['type']), $this->editor($request), $data['visibility'] ?? null, $data['doc_kind'] ?? null, refuseRepeats: true);
         if ($media->type === MediaType::Photo) {
             CoachPhoto::dispatch($media->id);
         }

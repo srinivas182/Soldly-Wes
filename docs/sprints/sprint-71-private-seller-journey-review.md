@@ -83,8 +83,9 @@ approval" a home for sale needs 4 photos and a floor plan (Wes, 21 Dec). The cov
 **Built (71.2).** The Studio opens on "Photos and documents". "Write it for me" sends up to 8 photos (each named with
 its room) and up to 2 PDF documents (4 MB each at most) with the facts and the seller's words; anything it took from
 the photos or documents comes back as "check these" for the seller. Next is never blocked; only "Send for approval"
-checks the listing. A photo that is the same as one already added is refused ("You already have this photo (photo 2)");
-a very similar one is kept with a warning. When the AI labels a clean photo "Front of the property", it becomes the
+checks the listing. A photo that is the same as one already added in the Studio is refused ("You already have this photo
+(photo 2)"); a very similar one is kept with a warning. Imports from an agency's old system keep every photo they bring
+(with the warning), so nothing the agency had is dropped. When the AI labels a clean photo "Front of the property", it becomes the
 cover, unless the seller has put the photos in their own order (`listings.photos_arranged`).
 
 ## 4. Listing portals and pricing

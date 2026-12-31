@@ -35,10 +35,10 @@ class MediaLibrary
     /**
      * @throws ValidationException
      */
-    public function add(Listing $listing, UploadedFile $file, MediaType $type, User $by, ?string $visibility = null, ?string $docKind = null): ListingMedia
+    public function add(Listing $listing, UploadedFile $file, MediaType $type, User $by, ?string $visibility = null, ?string $docKind = null, bool $refuseRepeats = false): ListingMedia
     {
         return $this->addBytes($listing, (string) file_get_contents((string) $file->getRealPath()), $file->getClientOriginalName(), $type, $by, $visibility, $docKind,
-            (string) $file->getMimeType(), strtolower($file->getClientOriginalExtension() ?: 'bin'));
+            (string) $file->getMimeType(), strtolower($file->getClientOriginalExtension() ?: 'bin'), $refuseRepeats);
     }
 
     /**
@@ -46,7 +46,7 @@ class MediaLibrary
      *
      * @throws ValidationException
      */
-    public function addBytes(Listing $listing, string $bytes, string $originalName, MediaType $type, User $by, ?string $visibility = null, ?string $docKind = null, string $mime = 'application/octet-stream', string $extension = 'bin'): ListingMedia
+    public function addBytes(Listing $listing, string $bytes, string $originalName, MediaType $type, User $by, ?string $visibility = null, ?string $docKind = null, string $mime = 'application/octet-stream', string $extension = 'bin', bool $refuseRepeats = false): ListingMedia
     {
         $this->assertRoom($listing, $type);
         $isPdf = str_starts_with($bytes, '%PDF');
@@ -76,7 +76,8 @@ class MediaLibrary
                 throw ValidationException::withMessages(['file' => $e->getMessage()]);
             }
             $twin = $type === MediaType::Photo ? $this->twinOf($listing, $processed['phash']) : null;
-            if ($twin !== null && $twin['distance'] <= self::SAME_PHOTO_DISTANCE) {
+            // Only a person adding photos in the Studio is stopped; an import keeps every photo it was given, with the warning.
+            if ($refuseRepeats && $twin !== null && $twin['distance'] <= self::SAME_PHOTO_DISTANCE) {
                 throw ValidationException::withMessages(['file' => "You already have this photo (photo {$twin['position']}). Choose a different photo or angle."]);
             }
             $paths = [];
