@@ -74,6 +74,7 @@ use App\Domain\Vault\DocumentScanner;
 use App\Domain\Vault\NullScanner;
 use App\Domain\Verification\DocumentCheck;
 use App\Domain\Verification\HostedDocumentCheck;
+use App\Domain\Voice\PrivateLines;
 use App\Http\Controllers\Settings\PhoneNotificationsController;
 use App\Models\User;
 use App\Support\ErrorAlerts;
@@ -288,6 +289,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(OrderRefunded::class, fn (OrderRefunded $event) => app(PackageCredits::class)->refunded($event->refund)); // Sprint 30.3
         Event::listen(OrderPaid::class, fn (OrderPaid $event) => app(WebsiteRequests::class)->paid($event->order)); // Sprint 30.4
         Event::listen(OrderPaid::class, fn (OrderPaid $event) => app(PortalExtras::class)->paid($event->order)); // Sprint 71.3
+        Event::listen(OrderPaid::class, fn (OrderPaid $event) => app(PrivateLines::class)->paid($event->order)); // Sprint 71.11: more minutes and texts
         Event::listen(OrderRefunded::class, fn (OrderRefunded $event) => app(WebsiteRequests::class)->refunded($event->refund)); // Sprint 30.4
 
         Event::listen(function (Login $event): void {

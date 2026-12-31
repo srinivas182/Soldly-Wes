@@ -67,4 +67,32 @@ describe('PrivateNumber (Sprint 71.5)', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Set up my number now' }));
         expect(routerPost).toHaveBeenCalledWith('/seller/listings/l1/privacy-consent', { agree: true }, { preserveScroll: true });
     });
+
+    it("shows this month's use and offers more near the limit (Sprint 71.11)", () => {
+        render(
+            <PrivateNumber
+                listingId="l1"
+                data={{
+                    ...base,
+                    consented: true,
+                    number: '0491 570 156',
+                    texts: true,
+                    minutes_used: 55,
+                    texts_used: 20,
+                    top_up: {
+                        name: 'More calls and texts',
+                        price_cents: 1500,
+                        minutes: 30,
+                        texts: 50,
+                        url: '/seller/listings/l1/package?addon=number-top-up',
+                    },
+                }}
+            />,
+        );
+        expect(screen.getByText('This month: 55 of 60 minutes, 20 of 100 texts.')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Add 30 minutes and 50 texts for $15.00' })).toHaveAttribute(
+            'href',
+            '/seller/listings/l1/package?addon=number-top-up',
+        );
+    });
 });

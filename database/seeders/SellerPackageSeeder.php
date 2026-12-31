@@ -119,6 +119,20 @@ class SellerPackageSeeder extends Seeder
                 'highlighted' => false,
                 'sort_order' => 150,
             ],
+            [
+                // Sprint 71.11: more minutes and texts for the private number when the month runs out (also added by migration).
+                'slug' => 'number-top-up',
+                'name' => 'More calls and texts',
+                'summary' => '30 more call minutes and 50 more texts on your private number, for the rest of this month.',
+                'price_cents' => 1500,
+                'is_addon' => true,
+                'billing_note' => 'This month',
+                'features' => ['30 more call minutes', '50 more texts', 'For your private number, this month'],
+                'highlighted' => false,
+                'sort_order' => 160,
+                'line_minutes_month' => 30,
+                'line_texts_month' => 50,
+            ],
         ];
 
         foreach ($packages as $package) {

@@ -6,6 +6,10 @@ namespace Tests\Feature\Voice;
 
 use App\Domain\Ai\AiClient;
 use App\Domain\Ai\FakeAiClient;
+use App\Domain\Billing\Enums\OrderKind;
+use App\Domain\Billing\Enums\OrderStatus;
+use App\Domain\Billing\Models\Order;
+use App\Domain\Billing\Payments;
 use App\Domain\Inbox\Models\Message;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
@@ -15,6 +19,7 @@ use App\Domain\Listing\Review\ListingReview;
 use App\Domain\Listing\Review\ReviewStatus;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Voice\Models\ListingPhoneLine;
+use App\Domain\Voice\Notifications\PrivateNumberLimitReached;
 use App\Domain\Voice\PrivateLines;
 use App\Models\User;
 use Database\Seeders\SellerPackageSeeder;
@@ -24,6 +29,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
@@ -212,5 +218,51 @@ class PrivateNumberTest extends TestCase
 
         $this->actingAs($this->seller)->post("/seller/listings/{$listing->public_id}/private-number/try")->assertSessionHasNoErrors();
         Http::assertSent(fn (HttpRequest $r) => ($r['To'] ?? null) === '+61412000111' && str_contains((string) $r['Body'], 'buyer about 7 Elm Court'));
+    }
+
+    /** Sprint 71.11: the seller is told once when the month runs out, buys more, and next month starts from the package again. */
+    public function test_the_seller_buys_more_minutes_and_texts_and_the_month_resets(): void
+    {
+        $listing = $this->listing();
+        $line = $this->line($listing, ['texts_used' => 100]);
+
+        // Over the texts: the buyer's text stays in the inbox and the seller is told, once.
+        $this->twilio('/webhooks/twilio/messages', ['To' => '+61481000222', 'From' => '+61499000333', 'Body' => 'Still for sale?', 'MessageSid' => 'SMx'])->assertOk();
+        $this->twilio('/webhooks/twilio/messages', ['To' => '+61481000222', 'From' => '+61499000333', 'Body' => 'Hello?', 'MessageSid' => 'SMy'])->assertOk();
+        Notification::assertSentToTimes($this->seller, PrivateNumberLimitReached::class, 1);
+        $this->actingAs($this->seller)->get('/seller')->assertInertia(fn (AssertableInertia $p) => $p
+            ->where('listings.0.private_number.texts_used', 102)
+            ->where('listings.0.private_number.top_up.url', "/seller/listings/{$listing->public_id}/package?addon=number-top-up"));
+
+        // The seller pays for the top-up: 30 more minutes and 50 more texts this month.
+        $addon = SellerPackage::query()->whereNull('storefront_id')->where('slug', PrivateLines::TOP_UP)->firstOrFail();
+        $order = Order::query()->create(['public_id' => strtolower((string) Str::ulid()), 'kind' => OrderKind::SellerPackage, 'status' => OrderStatus::Pending,
+            'listing_id' => $listing->id, 'user_id' => $this->seller->id, 'buyer_name' => 'Kate', 'buyer_email' => 'kate@example.com',
+            'subtotal_cents' => 1500, 'discount_cents' => 0, 'total_cents' => 1500, 'gst_cents' => 136]);
+        $order->items()->create(['seller_package_id' => $addon->id, 'description' => $addon->name, 'quantity' => 1, 'unit_price_cents' => 1500, 'total_cents' => 1500, 'is_addon' => true]);
+        app(Payments::class)->markPaid($order, 'pi_top', 'card');
+        $line->refresh();
+        $this->assertSame(90, $line->minutes_limit);
+        $this->assertSame(150, $line->texts_limit);
+        $this->assertNull($line->limit_told_at);
+
+        // A month later: back to the package's limits, nothing used.
+        $this->travel(32)->days();
+        app(PrivateLines::class)->rollMonth($line->refresh());
+        $package = SellerPackage::query()->findOrFail($listing->seller_package_id);
+        $this->assertSame([$package->line_minutes_month, $package->line_texts_month, 0], [$line->minutes_limit, $line->texts_limit, $line->texts_used]);
+    }
+
+    /** Sprint 71.11: Pricing shows what the private number costs, and HQ sets what the top-up adds. */
+    public function test_hq_sees_the_cost_and_sets_the_top_up(): void
+    {
+        $admin = User::factory()->superAdmin()->withTwoFactor()->create();
+        $this->actingAs($admin)->get('/admin/pricing')->assertInertia(fn (AssertableInertia $p) => $p->where('numberCosts.number_month', 8.25)->has('numberCosts.forward_minute'));
+        $addon = SellerPackage::query()->whereNull('storefront_id')->where('slug', PrivateLines::TOP_UP)->firstOrFail();
+        $this->actingAs($admin)->put("/admin/pricing/packages/{$addon->id}", [
+            'name' => $addon->name, 'summary' => $addon->summary, 'price' => 20, 'billing_note' => $addon->billing_note, 'features' => $addon->features,
+            'line_minutes_month' => 45, 'line_texts_month' => 80,
+        ])->assertSessionHasNoErrors();
+        $this->assertSame([2000, 45, 80], [$addon->refresh()->price_cents, $addon->line_minutes_month, $addon->line_texts_month]);
     }
 }

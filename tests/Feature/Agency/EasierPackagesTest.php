@@ -37,7 +37,7 @@ class EasierPackagesTest extends BillingTestCase
         ])->assertOk()
             ->assertJsonPath('package.name', 'Helping hand')
             ->assertJsonPath('package.included', ['Your agent hosts the open homes', 'Plus $1,500 success fee when your home sells']);
-        $this->assertSame(0, SellerPackage::query()->count());
+        $this->assertSame(0, SellerPackage::query()->where('storefront_id', $this->storefront->id)->count()); // nothing saved (HQ's own add-ons exist from migrations)
         $this->postJson('/agency/packages/preview', ['name' => '', 'features' => []])->assertUnprocessable();
     }
 

@@ -11,6 +11,17 @@ export interface PrivateNumberData {
     texts_limit: number;
     can_try?: boolean;
     live?: boolean;
+    /** Sprint 71.11: this month's use, and the add-on to buy more. */
+    minutes_used?: number | null;
+    texts_used?: number | null;
+    top_up?: { name: string; price_cents: number; minutes: number; texts: number; url: string } | null;
+}
+
+/** Sprint 71.11: offer more once 80% of either allowance is used. */
+export function nearLimit(d: PrivateNumberData): boolean {
+    const m = d.minutes_limit > 0 && (d.minutes_used ?? 0) >= d.minutes_limit * 0.8;
+    const t = d.texts_limit > 0 && (d.texts_used ?? 0) >= d.texts_limit * 0.8;
+    return m || t;
 }
 
 /**
@@ -44,7 +55,25 @@ export function PrivateNumber({ listingId, data }: { listingId: string; data: Pr
                         )}
                         <li>Every call and text is also in your inbox.</li>
                     </ul>
-                    <p className="text-brand-muted mt-2 text-xs">{included}</p>
+                    {data.minutes_used !== null && data.minutes_used !== undefined ? (
+                        <p className="mt-2 text-sm">
+                            This month: {data.minutes_used} of {data.minutes_limit} minutes, {data.texts_used ?? 0} of {data.texts_limit} texts.
+                        </p>
+                    ) : (
+                        <p className="text-brand-muted mt-2 text-xs">{included}</p>
+                    )}
+                    {data.top_up && nearLimit(data) && (
+                        <div className="bg-tone-orange-bg text-tone-orange-fg mt-3 rounded-lg p-3 text-sm">
+                            <p>
+                                {(data.minutes_used ?? 0) >= data.minutes_limit || (data.texts_used ?? 0) >= data.texts_limit
+                                    ? 'This month’s calls or texts are used up: calls go to our assistant and texts stay in your inbox until next month.'
+                                    : 'You have used most of this month’s calls or texts.'}
+                            </p>
+                            <Link href={data.top_up.url} className="mt-2 inline-flex min-h-11 items-center font-semibold underline">
+                                Add {data.top_up.minutes} minutes and {data.top_up.texts} texts for ${(data.top_up.price_cents / 100).toFixed(2)}
+                            </Link>
+                        </div>
+                    )}
                     {data.can_try && (
                         <button
                             type="button"

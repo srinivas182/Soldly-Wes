@@ -20,6 +20,8 @@ use App\Domain\Seller\SuccessFees\SuccessFees;
 use App\Domain\Sre\SreDiscounts;
 use App\Domain\Sre\SreMemberships;
 use App\Domain\Storefront\Models\Storefront;
+use App\Domain\Voice\Models\ListingPhoneLine;
+use App\Domain\Voice\PrivateLines;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Leave;
@@ -38,11 +40,20 @@ class CheckoutController extends Controller
 {
     public function __construct(private readonly SellerCheckout $checkout, private readonly SreDiscounts $sre) {}
 
+    private function hasPrivateNumber(Listing $listing): bool
+    {
+        return ListingPhoneLine::query()->where('listing_id', $listing->id)->where('mode', 'private')->where('status', '!=', 'released')->exists();
+    }
+
     public function show(Request $request, string $listing): Response
     {
         $model = $this->listing($request, $listing);
         $storefront = $this->checkout->storefrontFor($model);
         $catalog = $storefront->sellerPackages()->active()->ordered()->get();
+        // Sprint 71.11: more calls and texts only for a listing that has a private number.
+        if (! $this->hasPrivateNumber($model)) {
+            $catalog = $catalog->reject(fn (SellerPackage $a) => $a->slug === PrivateLines::TOP_UP)->values();
+        }
         $current = $model->seller_package_id !== null ? SellerPackage::query()->find($model->seller_package_id) : null;
         $account = $storefront->is_house ? null : $storefront->paymentAccount;
 
@@ -78,6 +89,9 @@ class CheckoutController extends Controller
             'pay_with' => ['nullable', 'string', 'in:card,'.implode(',', array_keys(PayLater::PARTNERS))], // Sprint 48.3
             'success_fee_ok' => ['nullable', 'boolean'], // Sprint 15C.4
         ]);
+        if (in_array(PrivateLines::TOP_UP, (array) ($data['addons'] ?? []), true) && ! $this->hasPrivateNumber($model)) {
+            throw ValidationException::withMessages(['addons' => 'More calls and texts are for a listing with a private number.']);
+        }
         // Sprint 15C.4: a package with a fee on sale needs the seller's clear yes before paying.
         $chosen = ($data['package'] ?? null) === null ? null
             : $this->checkout->storefrontFor($model)->ownPackages()->where('slug', $data['package'])->first();
