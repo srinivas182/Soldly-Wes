@@ -87,7 +87,7 @@ export interface PropertyPageData extends PropertyCardData {
     offers_open?: boolean;
     assistant?: boolean;
     seller_phone: string | null;
-    phone_line?: { number: string; tel: string; code: string | null } | null;
+    phone_line?: { number: string; tel: string; code: string | null; private?: boolean; texts?: boolean } | null;
     suburb_id: number | null;
     contact?: ListingContact | null;
     similar?: PropertyCardData[];
@@ -589,7 +589,12 @@ export default function Property({
                                         Buyers will see these buttons once it&rsquo;s live.
                                     </p>
                                 )}
-                                {contact && <ContactCard contact={contact} />}
+                                {contact && (
+                                    <ContactCard
+                                        contact={contact}
+                                        line={contact.kind === 'seller' && listing.phone_line?.private ? listing.phone_line : null}
+                                    />
+                                )}
                                 {actions && listing.listing_type === 'rental' && (
                                     <Link
                                         href={`${listing.url}/apply`}
@@ -623,7 +628,7 @@ export default function Property({
                                             : 'This home is no longer for sale.'}
                                     </p>
                                 )}
-                                {listing.phone_line && (
+                                {listing.phone_line && !(contact?.kind === 'seller' && listing.phone_line.private) && (
                                     <p className="border-brand-line rounded-2xl border bg-white p-5">
                                         Questions or a booking, any time:{' '}
                                         <a href={`tel:${listing.phone_line.tel}`} className="font-semibold underline">

@@ -3,7 +3,7 @@
  * mosaic or placeholders). Our own design: a large photo with thumbnails and a full-screen viewer, a section menu,
  * grouped features, the person selling it and similar homes. Sections with nothing in them aren't shown.
  */
-import { ChevronLeft, ChevronRight, Share2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, MessageSquare, Phone, Share2, X } from 'lucide-react';
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { LOOKS, lookStyle } from '@/components/site/looks';
@@ -253,7 +253,14 @@ export interface ListingContact {
 }
 
 /** Who buyers deal with: the agent (photo, agency, phone) or the private seller. */
-export function ContactCard({ contact }: { contact: ListingContact }) {
+export function ContactCard({
+    contact,
+    line = null,
+}: {
+    contact: ListingContact;
+    /** Sprint 71.10: a private seller's private number (Wes's minutes, point 7). */
+    line?: { number: string; tel: string; code: string | null; texts?: boolean } | null;
+}) {
     const [shown, setShown] = useState(false);
     const initials = contact.name
         .split(/\s+/)
@@ -289,6 +296,28 @@ export function ContactCard({ contact }: { contact: ListingContact }) {
                 </div>
             </div>
             <div className="mt-4 grid gap-2">
+                {line && (
+                    <>
+                        <a
+                            href={`tel:${line.tel}`}
+                            className="border-brand-line inline-flex min-h-11 items-center justify-center gap-2 rounded-full border font-semibold"
+                        >
+                            <Phone className="size-4" aria-hidden="true" /> Call {line.number}
+                        </a>
+                        {line.texts && (
+                            <a
+                                href={`sms:${line.tel}`}
+                                className="border-brand-line inline-flex min-h-11 items-center justify-center gap-2 rounded-full border font-semibold"
+                            >
+                                <MessageSquare className="size-4" aria-hidden="true" /> Text {line.number}
+                            </a>
+                        )}
+                        <p className="text-brand-muted text-xs">
+                            {line.code ? `Key in code ${line.code} when asked. ` : ''}Your call goes through to the owner, whose own number stays
+                            private. If they can’t answer, an assistant takes your question.
+                        </p>
+                    </>
+                )}
                 {contact.phone &&
                     (shown ? (
                         <a

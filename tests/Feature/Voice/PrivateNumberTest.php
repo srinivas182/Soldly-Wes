@@ -87,6 +87,11 @@ class PrivateNumberTest extends TestCase
 
         $this->assertNull($page['seller_phone']);
         $this->assertNull($page['contact']['phone'] ?? null);
+
+        // Sprint 71.10: the private number is what buyers see, for calls and, on a number of its own, texts.
+        $this->line($listing);
+        $page = app(PublicListings::class)->page($listing->refresh());
+        $this->assertSame(['number' => '0481 000 222', 'tel' => '+61481000222', 'code' => null, 'private' => true, 'texts' => true], $page['phone_line']);
     }
 
     public function test_the_seller_agrees_first_and_the_number_is_set_up_when_the_listing_goes_live(): void

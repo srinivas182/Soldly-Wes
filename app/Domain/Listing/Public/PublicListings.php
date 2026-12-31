@@ -245,7 +245,9 @@ class PublicListings
             'seller_phone' => null, // Sprint 71.5: a private seller's own mobile is never shown; buyers use the private number
             // The listing's AI phone line (Sprint 16.2): answers any time, and keeps the owner's number private.
             'phone_line' => ($line = ListingPhoneLine::query()->where('listing_id', $listing->id)->where('status', 'active')->first()) !== null
-                ? ['number' => Phone::display($line->number), 'tel' => $line->number.($line->code !== null ? ',,,'.$line->code : ''), 'code' => $line->code] : null,
+                ? ['number' => Phone::display($line->number), 'tel' => $line->number.($line->code !== null ? ',,,'.$line->code : ''), 'code' => $line->code,
+                    // Sprint 71.10: a private seller's number puts the call through to the owner; texts only on a number of its own.
+                    'private' => $line->mode === 'private', 'texts' => $line->mode === 'private' && $line->kind === 'dedicated'] : null,
             'suburb_id' => $listing->suburb_id,
             'updated_at' => $listing->updated_at?->toIso8601String(),
             // Sprint 51.4: who is selling it, and similar homes, for a complete listing page.

@@ -197,6 +197,9 @@ so buyers can't send texts to them.
 - HQ: monthly minutes and texts per package in Admin → Pricing; Admin → Private selling → Private numbers lists each
   number's minutes, texts and cost this month at Twilio's list prices (`messaging.voice.costs_usd`).
 - Tests: `tests/Feature/Voice/PrivateNumberTest.php` (7), `private-number.test.tsx` (4).
+- 71.10: the listing page shows the private number in the "Sold by the owner" card ("Call 04xx", "Text 04xx" on a
+  number of its own, the code on the shared number), with "Your call goes through to the owner, whose own number stays
+  private". Found while making the client feedback document: it was only in a card at the bottom of the page.
 - Live needs: an Australian regulatory bundle and address in Twilio (`TWILIO_AU_BUNDLE_SID`, `TWILIO_AU_ADDRESS_SID`)
   for numbers of their own; without them, real listings get the shared number (calls only).
 
