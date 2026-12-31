@@ -138,7 +138,7 @@ class CheckoutController extends Controller
     public function payFee(Request $request, string $order, Payments $payments): HttpResponse
     {
         $model = Order::query()->where('public_id', $order)->where('user_id', $this->seller($request)->id)->firstOrFail();
-        abort_unless($model->kind === OrderKind::SuccessFee && $model->status === OrderStatus::Pending, 404);
+        abort_unless(in_array($model->kind, [OrderKind::SuccessFee, OrderKind::ExtraPortals], true) && $model->status === OrderStatus::Pending, 404); // Sprint 71.3: extra portals too
         $done = url('/seller/orders/'.$model->public_id);
         $url = $payments->checkout($model, $done, $done.'?checkout=cancelled');
 

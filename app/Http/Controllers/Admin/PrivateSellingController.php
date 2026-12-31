@@ -2,21 +2,28 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Billing\Gst;
 use App\Domain\Leads\AssistedLeadFees;
 use App\Domain\Leads\Models\AppraisalMatchAgent;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Seller\HqFollowUp;
 use App\Domain\Seller\HqLeadCopies;
 use App\Domain\Seller\HqPrivateListings;
 use App\Domain\Seller\HqPrivateSelling;
 use App\Domain\Seller\HqSellers;
+use App\Domain\Seller\Portals\PortalPrice;
 use App\Domain\Seller\PrivateSelling;
+use App\Domain\Shared\Audit\AuditLogger;
+use App\Domain\Syndication\Models\Portal;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -36,6 +43,8 @@ class PrivateSellingController extends Controller
         Route::get('private-selling/follow-up', [self::class, 'followUp'])->name('private-selling.follow-up');
         Route::post('private-selling/follow-up/{enquiry}/remind', [self::class, 'remind'])->whereNumber('enquiry')->middleware('throttle:30,1')->name('private-selling.follow-up.remind');
         Route::get('private-selling/portals', [self::class, 'portals'])->name('private-selling.portals');
+        // Sprint 71.3: what an extra portal costs a private seller; money, so super admins change it.
+        Route::put('private-selling/portal-prices', [self::class, 'portalPrices'])->middleware('platform:super_admin')->name('private-selling.portal-prices');
         // Sprint 70.8: every private listing with its buyer leads, and HQ's copy of each lead.
         Route::get('private-selling/live', [self::class, 'live'])->name('private-selling.live');
         Route::put('private-selling/lead-copies', [self::class, 'leadCopies'])->middleware('platform:super_admin')->name('private-selling.lead-copies');
@@ -165,7 +174,47 @@ class PrivateSellingController extends Controller
 
     public function portals(HqFollowUp $followUp): Response
     {
-        return Inertia::render('admin/private-portal-failures', ['failures' => $followUp->portalFailures()]);
+        $optional = (array) config('soldly.private_portals.optional');
+
+        return Inertia::render('admin/private-portal-failures', [
+            'failures' => $followUp->portalFailures(),
+            // Sprint 71.3: HQ's price table for extra portals.
+            'prices' => PortalPrice::query()->orderBy('portal_key')->orderBy('postcode_from')->orderBy('price_from')->get()
+                ->map(fn (PortalPrice $p) => $p->only(['id', 'portal_key', 'postcode_from', 'postcode_to', 'price_from', 'price_to', 'package_slug', 'amount_cents', 'note']))->values(),
+            'priceable' => Portal::query()->whereIn('key', $optional)->orderBy('sort_order')->get(['key', 'name'])->map(fn (Portal $p) => ['key' => $p->key, 'name' => $p->name])->values(),
+            'packages' => SellerPackage::query()->whereHas('storefront', fn ($q) => $q->where('is_house', true))->where('is_addon', false)->orderBy('sort_order')->get(['slug', 'name'])
+                ->map(fn (SellerPackage $p) => ['slug' => $p->slug, 'name' => $p->name])->values(),
+            'gst_percent' => Gst::percent(),
+        ]);
+    }
+
+    /** Sprint 71.3: replace HQ's price table for extra portals. */
+    public function portalPrices(Request $request): RedirectResponse
+    {
+        $optional = (array) config('soldly.private_portals.optional');
+        $data = $request->validate([
+            'rows' => ['present', 'array', 'max:500'],
+            'rows.*.portal_key' => ['required', 'string', Rule::in($optional)],
+            'rows.*.postcode_from' => ['nullable', 'integer', 'between:200,9999'],
+            'rows.*.postcode_to' => ['nullable', 'integer', 'between:200,9999', 'gte:rows.*.postcode_from'],
+            'rows.*.price_from' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
+            'rows.*.price_to' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
+            'rows.*.package_slug' => ['nullable', 'string', 'max:60'],
+            'rows.*.amount_cents' => ['required', 'integer', 'min:0', 'max:10000000'],
+            'rows.*.note' => ['nullable', 'string', 'max:200'],
+        ], [
+            'rows.*.amount_cents.required' => 'Every row needs a price.',
+            'rows.*.postcode_to.gte' => 'The last postcode must come after the first.',
+        ]);
+        DB::transaction(function () use ($data): void {
+            PortalPrice::query()->delete();
+            foreach ($data['rows'] as $row) {
+                PortalPrice::query()->create($row);
+            }
+        });
+        app(AuditLogger::class)->log('private_selling.portal_prices', null, [], ['rows' => count($data['rows'])], $request->user());
+
+        return back()->with('status', 'portal-prices-saved');
     }
 
     public function open(Request $request, PrivateSelling $selling): RedirectResponse

@@ -108,6 +108,22 @@ Portal prices themselves vary by location and price.
   final price (or changes it with a reason); the seller sees the final price and pays; the listing goes live.
   Nothing is charged before HQ confirms.
 
+**Built (71.3).**
+- `config/soldly.php` `private_portals`: included socialrealestate.ai, realestate.com.au (and realcommercial for
+  commercial homes); optional Domain, Homely, Allhomes, View.com.au, commercialrealestate.com.au. Only portals that
+  suit the listing are shown.
+- HQ price table (`portal_prices`): Admin → Private selling → Portals. Each row is a portal, a postcode range, a price
+  band and a package (any blank means "all"); the most specific matching row gives the price, ex GST. No matching row
+  means "price confirmed by us".
+- The seller ticks extras on the last Studio step ("Where your home will be listed") while the listing is a draft;
+  the running extra total shows with "You pay only after we have checked your listing and confirmed the price".
+- Send for approval keeps a copy of the choice and quoted prices on the review. In the approval queue HQ sees each
+  extra with its quoted price and can type the final price; approval is refused while an extra has no price.
+- On approval the listing goes live on the included portals. Paid extras wait on hold and the seller gets an order
+  (plus GST) and an email with a Pay button; once paid, the extras are sent. Extras priced at $0 go straight away.
+  The package payment is unchanged: it is still taken before approval, as before.
+- Tests: `tests/Feature/Listing/ExtraPortalsTest.php`, `resources/js/components/soldly/portal-choice.test.tsx`.
+
 ## 5. "Your listing is live"
 
 **Today.** One line of text in the Studio.

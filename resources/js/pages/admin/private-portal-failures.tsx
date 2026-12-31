@@ -1,10 +1,12 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { CheckCircle2 } from 'lucide-react';
 
 import { EmptyState } from '@/components/soldly/empty-state';
 import { Pager, PrivateSellingTabs, when, type Paged } from '@/components/soldly/hq-private-selling';
 import { PageHeader } from '@/components/soldly/page-header';
+import { PortalPriceTable, type PortalPriceRow } from '@/components/soldly/portal-price-table';
 import BackOfficeShell from '@/layouts/back-office-shell';
+import { type SharedData } from '@/types';
 
 export interface PortalFailure {
     id: number;
@@ -18,7 +20,20 @@ export interface PortalFailure {
 }
 
 /** HQ → Private selling → Portal publishing (Sprint 69.7): private listings a portal turned down, and how to fix them. */
-export default function PrivatePortalFailures({ failures }: { failures: Paged<PortalFailure> }) {
+export default function PrivatePortalFailures({
+    failures,
+    prices = [],
+    priceable = [],
+    packages = [],
+    gst_percent = 10,
+}: {
+    failures: Paged<PortalFailure>;
+    prices?: PortalPriceRow[];
+    priceable?: { key: string; name: string }[];
+    packages?: { slug: string; name: string }[];
+    gst_percent?: number;
+}) {
+    const superAdmin = usePage<SharedData>().props.auth?.isSuperAdmin === true;
     return (
         <BackOfficeShell area="admin" title="Portal publishing">
             <PageHeader
@@ -26,6 +41,11 @@ export default function PrivatePortalFailures({ failures }: { failures: Paged<Po
                 description="Private listings that realestate.com.au or Domain turned down. HQ's portal accounts publish them, so HQ fixes them."
             />
             <PrivateSellingTabs current="Portal publishing" />
+            {priceable.length > 0 && (
+                <div className="mb-6">
+                    <PortalPriceTable prices={prices} priceable={priceable} packages={packages} gstPercent={gst_percent} canEdit={superAdmin} />
+                </div>
+            )}
 
             {failures.data.length === 0 ? (
                 <div className="border-brand-line rounded-2xl border bg-white">
