@@ -43,7 +43,7 @@ export function AgentPropertyCard({ area, dealId, info }: { area: string; dealId
         category: info.start.commercial ? 'commercial' : 'residential',
         property_type: info.start.commercial ? 'office' : 'house',
         ...street,
-        suburb: info.start.suburb ?? '',
+        suburb: info.start.suburb ?? (info.start.address.split(',')[1] ?? '').replace(/\s+(NSW|VIC|QLD|WA|SA|TAS|ACT|NT)\b.*$/i, '').trim(),
         state: info.start.state ?? 'NSW',
         postcode: info.start.postcode ?? '',
         owner_said_yes: false as boolean,
