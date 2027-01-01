@@ -26,15 +26,20 @@ use Illuminate\Support\Carbon;
  * @property float|null $pin_x
  * @property float|null $pin_y
  * @property int|null $added_by_link_id
+ * @property Carbon|null $warranty_told_at
  */
 class PropertyCardThing extends Model
 {
+    /** Sprint 72.7: a change to an appliance counts as a change to the card, for the yearly check. */
+    /** @var list<string> */
+    protected $touches = ['card'];
+
     protected $fillable = ['property_card_id', 'property_card_room_id', 'name', 'brand', 'model', 'power', 'price', 'bought_on', 'warranty_until',
         'serial', 'receipt_file_id', 'stays', 'pin_file_id', 'pin_x', 'pin_y', 'added_by_link_id'];
 
     protected function casts(): array
     {
-        return ['price' => 'encrypted', 'serial' => 'encrypted', 'bought_on' => 'date', 'warranty_until' => 'date', 'stays' => 'boolean',
+        return ['price' => 'encrypted', 'serial' => 'encrypted', 'bought_on' => 'date', 'warranty_until' => 'date', 'stays' => 'boolean', 'warranty_told_at' => 'datetime',
             'pin_x' => 'float', 'pin_y' => 'float'];
     }
 

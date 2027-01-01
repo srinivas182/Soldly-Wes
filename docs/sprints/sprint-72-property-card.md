@@ -157,6 +157,17 @@ All behind the HQ switch `property_card`, off. Every one adds tests; the seven t
 - Yearly "Is your Property Card still right?", and 30 days before a warranty ends.
 - The five missing commercial features in the listing's feature list.
 
+**Built (72.7).** "Use it in my listing" on the card: the owner picks photos and ticks features,
+room sizes and what stays; it goes into one of their own draft listings only (404 for a live
+listing or someone else's). Photos are copied through the listing media library (the same checks
+and no repeats). Features are merged, only from the listing's own list. Room sizes and "Included
+with the home" are one paragraph each in the description, replaced on the next send, never added
+twice. Prices, serial numbers, notes and things that do not stay never go (test). Commercial
+features (boardroom, loading docks and seven more) are now their own group, shown only on a
+commercial listing. Once a year: an email when a card has not changed in a year, with warranties
+ending in the next 60 days; a warranty email 30 days before it ends, once. Both stop when the
+switch is off. Tests: ListingAndRemindersTest (5), listing-dialog.test.tsx (2).
+
 ### 72.8 An agent starts a card at an appraisal (agencies)
 - From an appraisal: owner's name and email, address; tick "The owner said yes"; walk through; "Send it to the owner".
 - The owner signs in with the same email: "Yes, this is my home" makes it theirs and the agent can no longer open it;

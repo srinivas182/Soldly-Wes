@@ -68,9 +68,7 @@ return [
             'walk_in_robe' => 'Walk-in robe',
             'kitchen_island' => 'Kitchen island',
             'study' => 'Study',
-            'boardroom' => 'Boardroom',
             'mezzanine' => 'Mezzanine floor',
-            'shower_facilities' => 'Shower facilities',
             'floorboards' => 'Floorboards',
             'broadband' => 'Broadband internet',
         ],
@@ -90,8 +88,6 @@ return [
             'secure_parking' => 'Secure parking',
             'workshop' => 'Workshop',
             'allocated_parking' => 'Allocated parking',
-            'loading_dock' => 'Loading docks',
-            'signage_options' => 'Signage options',
             'remote_garage' => 'Remote garage',
             'inground_pool' => 'In-ground pool',
             'garden' => 'Garden',
@@ -158,6 +154,18 @@ return [
             'off_grid_suitable' => 'Off-grid suitable',
             'solar_infrastructure' => 'Solar infrastructure',
         ],
+        // Sprint 72.7: only offices and shops need these; the Studio shows them only for a commercial listing.
+        'commercial' => [
+            'boardroom' => 'Boardroom',
+            'cbd_access' => 'CBD access',
+            'fit_out_funding' => 'Fit-out funding',
+            'freeway_access' => 'Freeway access',
+            'lease_incentives' => 'Lease incentives',
+            'loading_dock' => 'Loading docks',
+            'outdoor_space' => 'Outdoor space',
+            'shower_facilities' => 'Shower facilities',
+            'signage_options' => 'Signage options',
+        ],
     ],
 
     /* The headings for the groups above, as on socialrealestate.ai. */
@@ -169,6 +177,7 @@ return [
         'accessibility' => 'Accessibility',
         'nearby' => 'Nearby',
         'services' => 'Services',
+        'commercial' => 'Commercial',
     ],
 
     /*

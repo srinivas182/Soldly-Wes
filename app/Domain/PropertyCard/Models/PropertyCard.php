@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * The owner's own record of their home (Sprint 72.1). Only the owner opens it: staff and HQ get "not found".
@@ -33,6 +34,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $hot_water
  * @property list<string>|null $power
  * @property string|null $plan
+ * @property Carbon|null $check_told_at
  */
 class PropertyCard extends Model
 {
@@ -45,7 +47,7 @@ class PropertyCard extends Model
     protected function casts(): array
     {
         return ['beds' => 'integer', 'baths' => 'integer', 'cars' => 'integer', 'land_m2' => 'float', 'house_m2' => 'float',
-            'features' => 'array', 'power' => 'array'];
+            'features' => 'array', 'power' => 'array', 'check_told_at' => 'datetime'];
     }
 
     /** @return BelongsTo<User, $this> */

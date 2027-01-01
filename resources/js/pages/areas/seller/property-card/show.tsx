@@ -1,9 +1,10 @@
 import { Link, router } from '@inertiajs/react';
-import { ArrowRight, Camera, ChevronDown, Download, Lock, MoreHorizontal, Plus, Users } from 'lucide-react';
+import { ArrowRight, Camera, ChevronDown, Download, Lock, MoreHorizontal, Pencil, Plus, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { FlashStatus } from '@/components/soldly/flash-status';
 import { HelpDialog, type HelpLink } from '@/components/soldly/property-card/help-dialog';
+import { ListingDialog } from '@/components/soldly/property-card/listing-dialog';
 import { ProgressRing, RoomTile } from '@/components/soldly/property-card/parts';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -58,6 +59,8 @@ interface ShowProps {
     links?: HelpLink[];
     helperRoles?: Record<string, string>;
     helperDays?: number[];
+    drafts?: { id: string; address: string }[];
+    cardPhotos?: { id: string; thumb: string }[];
 }
 
 export interface HomeChoices {
@@ -81,8 +84,11 @@ export default function PropertyCardShow({
     links = [],
     helperRoles = {},
     helperDays = [1, 7, 30],
+    drafts = [],
+    cardPhotos = [],
 }: ShowProps) {
     const [helping, setHelping] = useState(false);
+    const [toListing, setToListing] = useState(false);
     const [pdf, setPdf] = useState(false);
     const [prices, setPrices] = useState(true);
     const frontInput = useRef<HTMLInputElement>(null);
@@ -285,6 +291,19 @@ export default function PropertyCardShow({
                         <span className="text-brand-muted text-sm">For your insurer, or a drawer at home. With or without prices.</span>
                     </span>
                 </button>
+                <button
+                    type="button"
+                    onClick={() => setToListing(true)}
+                    className="border-brand-line flex items-start gap-3 rounded-2xl border bg-white p-4 text-left"
+                >
+                    <span className="bg-brand-mint text-brand-green grid size-9 shrink-0 place-items-center rounded-xl" aria-hidden>
+                        <Pencil className="size-4" />
+                    </span>
+                    <span>
+                        <b className="block text-sm">Use it in my listing</b>
+                        <span className="text-brand-muted text-sm">Photos, sizes and what stays go into a draft. Nothing to type again.</span>
+                    </span>
+                </button>
             </div>
 
             <HomeDetails card={card} types={types} base={base} home={home} />
@@ -318,6 +337,7 @@ export default function PropertyCardShow({
                     <p className="text-brand-muted text-xs">It is your own record. It is not a valuation, and each insurer decides for itself.</p>
                 </DialogContent>
             </Dialog>
+            <ListingDialog open={toListing} onClose={() => setToListing(false)} base={base} drafts={drafts} photos={cardPhotos} />
             <HelpDialog
                 open={helping}
                 onClose={() => setHelping(false)}
