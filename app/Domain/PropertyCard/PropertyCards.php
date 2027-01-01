@@ -42,7 +42,7 @@ class PropertyCards
         return $this->start($owner, [
             'listing_id' => $listing->id,
             'category' => $commercial ? 'commercial' : 'residential',
-            'property_type' => CardChoices::FROM_LISTING[$listing->property_type] ?? ($commercial ? 'other_commercial' : 'other'),
+            'property_type' => CardChoices::FROM_LISTING[$listing->property_type] ?? ($commercial ? 'office' : 'other'),
             'unit_number' => $listing->unit_number,
             'street_number' => $listing->street_number,
             'street_name' => (string) $listing->street_name,

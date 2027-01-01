@@ -16,9 +16,10 @@ final class CardChoices
         'warehouse_conversion' => 'Warehouse conversion', 'other' => 'Other',
     ];
 
+    /** Commercial places: the types SRE takes (Srini, 1 Jan 2027, correction 4 changed). */
     public const COMMERCIAL_TYPES = [
-        'office' => 'Office', 'retail' => 'Shop', 'industrial' => 'Industrial or warehouse', 'showroom' => 'Showroom',
-        'medical' => 'Medical or consulting', 'hospitality' => 'Hotel or leisure', 'other_commercial' => 'Other commercial',
+        'office' => 'Offices', 'retail' => 'Retail', 'industrial' => 'Industrial / Warehouse', 'showroom' => 'Showrooms / Bulky goods',
+        'hospitality' => 'Hotel / Leisure', 'medical' => 'Medical / Consulting',
     ];
 
     public const ROOMS = ['Entrance', 'Living', 'Dining', 'Kitchen', "Butler's pantry", 'Primary bedroom', 'Bedroom', 'Ensuite',

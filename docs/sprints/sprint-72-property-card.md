@@ -21,10 +21,12 @@ is down.
    keep the label photo, so "never leaves the phone" is not always true and is not used anywhere.
 2. **72.1** deletes every file when the owner removes the home, as well as when the account is closed.
 3. **No "no leader has"** in any text or page until Rex, VaultRE and AgentBox are checked (72.1).
-4. **72.9 homes only.** SRE's door takes residential homes today, with these types: House, Unit, Apartment, Townhouse,
-   Villa, Duplex, Terrace, Studio, Flat, Acreage, Block of units, Retirement, Serviced apartment, Warehouse conversion,
-   Other. No button for a commercial place yet. Own lines of a room, receipts and label photos are not sent; the seller
-   is told before saying yes.
+4. **72.9 what SRE takes** (changed by Srini, 1 Jan 2027, 14:23). Homes with these types: House, Unit, Apartment,
+   Townhouse, Villa, Duplex, Terrace, Studio, Flat, Acreage, Block of units, Retirement, Serviced apartment, Warehouse
+   conversion, Other. Commercial places with these types: Offices, Retail, Industrial / Warehouse, Showrooms / Bulky
+   goods, Hotel / Leisure, Medical / Consulting (the card's commercial types are exactly these). A room's own lines go
+   as `"extras": [{"name": "Skirting", "value": "Oak, 120 mm"}]`, 20 at most. Receipts and label photos are still not
+   sent; the seller is told before saying yes.
 5. **72.9 order:** send every photo first; show the link to the seller only after that.
 
 Handing the card to the buyer at settlement stays for later: Wes decides.
@@ -124,7 +126,7 @@ All behind the HQ switch `property_card`, off. Every one adds tests; the seven t
 - Floor, walls, benchtop (kitchen, bathrooms, laundry) from material pictures, each with a word; "Something else" takes
   own words. Lists as in the pack (section 4 of Srini's message).
 - "More about this room", closed at first: heating and cooling, windows (type, covering, size, locks), ceiling, storage,
-  own lines, notes. Copy a room (size and surfaces, not photos or notes). Add, rename, reorder, remove rooms.
+  own lines (a name and a value, such as "Skirting" and "Oak, 120 mm", 20 at most), notes. Copy a room (size and surfaces, not photos or notes). Add, rename, reorder, remove rooms.
 
 ### 72.3 Appliances and the home
 - A thing: name, brand, model, runs on, price (encrypted), month bought, warranty until, serial (encrypted), receipt
@@ -162,10 +164,9 @@ All behind the HQ switch `property_card`, off. Every one adds tests; the seven t
   it, and the agent is not told.
 
 ### 72.9 Keep my card on SRE too (switch `property_card_sre`, off)
-- Homes only: the button shows for residential cards of these types: House, Unit, Apartment, Townhouse, Villa,
-  Duplex, Terrace, Studio, Flat, Acreage, Block of units, Retirement, Serviced apartment, Warehouse conversion, Other.
-  Not for commercial places yet.
-- Before the yes the seller reads what is not sent: a room's own lines, receipts and label photos.
+- The button shows for homes and commercial places of the types in section 0, correction 4.
+- A room's own lines are sent as `extras` (name and value, 20 at most).
+- Before the yes the seller reads what is not sent: receipts and label photos.
 - Button "Keep my card on SRE too", with the yes in these words: "Send my Property Card, with photos and prices, to
   Social Real Estate. I open it there with my own sign-in." Time of the yes kept.
 - `POST /soldly/cards` and `POST /soldly/cards/{id}/photos` (one photo each, 60 at most), signed with the existing
