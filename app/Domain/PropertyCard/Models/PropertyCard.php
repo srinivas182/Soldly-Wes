@@ -72,6 +72,12 @@ class PropertyCard extends Model
         return $this->hasMany(PropertyCardThing::class)->orderBy('id');
     }
 
+    /** @return HasMany<PropertyCardLink, $this> */
+    public function links(): HasMany
+    {
+        return $this->hasMany(PropertyCardLink::class)->latest('id');
+    }
+
     /** @return HasMany<PropertyCardFile, $this> */
     public function files(): HasMany
     {

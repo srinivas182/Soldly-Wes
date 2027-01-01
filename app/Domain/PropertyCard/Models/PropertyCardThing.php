@@ -25,11 +25,12 @@ use Illuminate\Support\Carbon;
  * @property string|null $pin_file_id
  * @property float|null $pin_x
  * @property float|null $pin_y
+ * @property int|null $added_by_link_id
  */
 class PropertyCardThing extends Model
 {
     protected $fillable = ['property_card_id', 'property_card_room_id', 'name', 'brand', 'model', 'power', 'price', 'bought_on', 'warranty_until',
-        'serial', 'receipt_file_id', 'stays', 'pin_file_id', 'pin_x', 'pin_y'];
+        'serial', 'receipt_file_id', 'stays', 'pin_file_id', 'pin_x', 'pin_y', 'added_by_link_id'];
 
     protected function casts(): array
     {

@@ -6,6 +6,7 @@ use App\Domain\PropertyCard\CardChoices;
 use App\Domain\PropertyCard\CardFiles;
 use App\Domain\PropertyCard\Models\PropertyCard;
 use App\Domain\PropertyCard\Models\PropertyCardFile;
+use App\Domain\PropertyCard\Models\PropertyCardLink;
 use App\Domain\PropertyCard\Models\PropertyCardRoom;
 use App\Domain\PropertyCard\PropertyCards;
 use App\Http\Controllers\Controller;
@@ -28,6 +29,7 @@ class RoomController extends Controller
         $ids = $card->rooms()->pluck('id')->all();
         $at = (int) array_search($room->id, $ids, true);
         $photos = $room->photos()->get();
+        $names = PropertyCardLink::query()->where('property_card_id', $card->id)->pluck('name', 'id')->all(); // Sprint 72.5: "Added by …"
 
         return Inertia::render('areas/seller/property-card/room', [
             'card' => ['id' => $card->id, 'short' => $card->shortAddress(), 'category' => $card->category],
@@ -40,13 +42,15 @@ class RoomController extends Controller
                 'storage' => $room->storage, 'extras' => $room->extras ?? [], 'notes' => $room->notes,
                 'has_bench' => in_array($room->kind, CardChoices::WITH_BENCH, true),
                 'missing' => PropertyCards::missing($room, $photos->count()),
+                'helper_fields' => array_map(fn ($id) => $names[$id] ?? 'a helper', $room->helper_fields ?? []),
             ],
             'photos' => $photos->map(fn (PropertyCardFile $f) => [
                 'id' => $f->id,
+                'added_by' => $f->added_by_link_id !== null ? ($names[$f->added_by_link_id] ?? 'a helper') : null,
                 'large' => route('seller.property-card.file', ['card' => $card->id, 'file' => $f->id, 'size' => 'large']),
                 'thumb' => route('seller.property-card.file', ['card' => $card->id, 'file' => $f->id, 'size' => 'thumb']),
             ])->values(),
-            'things' => $card->things()->where('property_card_room_id', $room->id)->get()->map(fn ($t) => ThingController::payload($t, $card->id))->values(),
+            'things' => $card->things()->where('property_card_room_id', $room->id)->get()->map(fn ($t) => [...ThingController::payload($t, $card->id), 'added_by' => $t->added_by_link_id !== null ? ($names[$t->added_by_link_id] ?? 'a helper') : null])->values(),
             'place' => ['at' => $at + 1, 'of' => count($ids), 'prev' => $ids[$at - 1] ?? null, 'next' => $ids[$at + 1] ?? null],
             'choices' => [
                 'floors' => CardChoices::FLOORS, 'walls' => CardChoices::WALLS, 'benches' => CardChoices::BENCHES, 'ceilings' => CardChoices::CEILINGS,
