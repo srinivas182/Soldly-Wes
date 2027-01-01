@@ -181,4 +181,14 @@ real photos from Unsplash, free under the Unsplash License).
 
 ## Built
 
-Nothing yet.
+**72.1 (#438, #439), 1 Jan 2027.** Card from the seller's listing or an address; first rooms from bedrooms and
+bathrooms; gold ring and one Next line; front photo re-encoded, encrypted, served only to the owner and never kept by the
+browser (found in the live test: `no-store`). One card's pages sit outside the seller gate, so another seller, an agent,
+HQ support and a super admin get 404. Removing the home or closing the account deletes every file. Tests:
+PropertyCardTest (11), property-card.test.tsx.
+
+**72.2, 1 Jan 2027.** A room: up to 20 photos; long × wide × ceiling with the room drawn to scale, or the area only;
+floor, walls and benchtop (kitchen, pantry, bathrooms, laundry) from pictures or own words; More about this room
+(heating and cooling, window frames, covering, size and locks, ceiling, storage, own lines as name and value up to 20,
+notes encrypted in the database); copy a room (size and surfaces, not photos or notes); room before and next room;
+saves by itself. Tests: RoomTest (6), room.test.tsx.
