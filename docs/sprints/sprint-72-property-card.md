@@ -196,6 +196,18 @@ agent-start.test.tsx (3).
   after the last photo is in. The same `id` again gives a new link.
 - SRE off or down: "Social Real Estate isn't taking cards right now. Your card here is safe." Test with SRE failing.
 
+**Built (72.9), switch `property_card_sre` off everywhere (the demo too).** With the switch on, the owner (never an
+agent holding a card) sees "Keep my card on SRE too". The dialog lists what goes (the home, every room with sizes,
+surfaces, own lines as `extras` (20 at most) and notes, up to 60 photos, appliances with prices and serial numbers) and
+what is not sent (receipts, label photos, and what a helper added that the owner has not kept), then the yes in the
+agreed words; its time is kept. In the background: `POST /soldly/cards`, then each photo (`POST
+/soldly/cards/{id}/photos`, the front with `room: null`, then the rooms'), all signed with `Soldly-Signature` and SRE's
+partner-app secret. The link shows only after the last photo is in, until `ends_at`. Sending again makes a new link.
+SRE off (404), a wrong signature (401), down (5xx, no answer) or a photo that fails: "Social Real Estate isn't taking
+cards right now. Your card here is safe." A 422: "couldn't take your card as it is". The card in Soldly is never
+changed. Privacy page updated. Tests: SreCardTest (5), sre-dialog.test.tsx (2). To ask SRE: confirm the front photo
+with `room: null`, and `heating` sent as one line (e.g. "Reverse cycle, Ceiling fan").
+
 ## 5. Previews
 
 `docs/sprints/previews/property-card-phone.png` and `property-card-computer.png` (Soldly look: cream, green, gold ring;

@@ -7,6 +7,7 @@ import { HelpDialog, type HelpLink } from '@/components/soldly/property-card/hel
 import { AgentBanner, type CardHolder, YourAgent } from '@/components/soldly/property-card/holder';
 import { ListingDialog } from '@/components/soldly/property-card/listing-dialog';
 import { ProgressRing, RoomTile } from '@/components/soldly/property-card/parts';
+import { SreDialog, type SreState } from '@/components/soldly/property-card/sre-dialog';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import BackOfficeShell from '@/layouts/back-office-shell';
@@ -63,6 +64,7 @@ interface ShowProps {
     drafts?: { id: string; address: string }[];
     cardPhotos?: { id: string; thumb: string }[];
     holder?: CardHolder | null;
+    sre?: SreState | null;
     yourAgent?: { name: string | null; agency: string | null } | null;
 }
 
@@ -91,9 +93,11 @@ export default function PropertyCardShow({
     cardPhotos = [],
     holder = null,
     yourAgent = null,
+    sre = null,
 }: ShowProps) {
     const [helping, setHelping] = useState(false);
     const [toListing, setToListing] = useState(false);
+    const [toSre, setToSre] = useState(false);
     const [pdf, setPdf] = useState(false);
     const [prices, setPrices] = useState(true);
     const frontInput = useRef<HTMLInputElement>(null);
@@ -315,6 +319,25 @@ export default function PropertyCardShow({
                         <span className="text-brand-muted text-sm">Photos, sizes and what stays go into a draft. Nothing to type again.</span>
                     </span>
                 </button>
+                {sre && (
+                    <button
+                        type="button"
+                        onClick={() => setToSre(true)}
+                        className="border-brand-line flex items-start gap-3 rounded-2xl border bg-white p-4 text-left"
+                    >
+                        <span className="bg-brand-mint text-brand-green grid size-9 shrink-0 place-items-center rounded-xl" aria-hidden>
+                            <ArrowRight className="size-4" />
+                        </span>
+                        <span>
+                            <b className="block text-sm">Keep my card on SRE too</b>
+                            <span className="text-brand-muted text-sm">
+                                {sre.status === 'sent'
+                                    ? 'On Social Real Estate. Open the link to take it there.'
+                                    : 'A copy on Social Real Estate, with your own sign-in there.'}
+                            </span>
+                        </span>
+                    </button>
+                )}
             </div>
 
             <HomeDetails card={card} types={types} base={base} home={home} />
@@ -349,6 +372,7 @@ export default function PropertyCardShow({
                     <p className="text-brand-muted text-xs">It is your own record. It is not a valuation, and each insurer decides for itself.</p>
                 </DialogContent>
             </Dialog>
+            {sre && <SreDialog open={toSre || sre.status === 'sending'} onClose={() => setToSre(false)} base={base} sre={sre} />}
             <ListingDialog open={toListing} onClose={() => setToListing(false)} base={base} drafts={drafts} photos={cardPhotos} />
             <HelpDialog
                 open={helping}
