@@ -174,6 +174,17 @@ switch is off. Tests: ListingAndRemindersTest (5), listing-dialog.test.tsx (2).
   "No" deletes it; no answer deletes it after 60 days. The agent shows as "Your agent"; the owner can change or remove
   it, and the agent is not told.
 
+**Built (72.8).** On a seller prospect, "Property Card" > "Start a Property Card": the owner's name and email, the
+address (filled in from the prospect), home or commercial and the type, and "The owner said yes" (required). The card
+opens in the agent's own back office with "You're filling this in for …"; the agent adds rooms, photos, sizes and
+appliances with the owner. Never for the agent: helpers, the PDF, a listing. "Send it to the owner" emails the owner
+(again after "Change the email"). The owner signs in with that email, once confirmed, and sees "Is … your home?":
+"Yes, this is my home" makes it theirs and the agent gets 404 from then on; "No" deletes it with every file; with no
+answer it is deleted 60 days after it was sent (daily job). The owner sees "Your agent: …" and can change it (by an
+agent's email) or remove it; the agent is not told and never opens the card. Another agent in the same agency and HQ
+get 404. An owner with a card, or one waiting for them, gets the seller area. Tests: AgentCardTest (5),
+agent-start.test.tsx (3).
+
 ### 72.9 Keep my card on SRE too (switch `property_card_sre`, off)
 - The button shows for homes and commercial places of the types in section 0, correction 4.
 - A room's own lines are sent as `extras` (name and value, 20 at most).

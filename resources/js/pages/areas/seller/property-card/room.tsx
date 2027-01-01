@@ -41,7 +41,7 @@ export interface RoomData {
 }
 
 interface RoomProps {
-    card: { id: string; short: string; category: string };
+    card: { id: string; short: string; category: string; shell?: 'seller' | 'agent' | 'agency' };
     room: RoomData;
     photos: { id: string; large: string; thumb: string; added_by?: string | null }[];
     things?: (Thing & { added_by?: string | null })[];
@@ -188,7 +188,7 @@ export default function PropertyCardRoom({ card, room, photos, things = [], plac
     };
 
     return (
-        <BackOfficeShell area="seller" title={`${room.label} · ${card.short}`}>
+        <BackOfficeShell area={card.shell ?? 'seller'} title={`${room.label} · ${card.short}`}>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
                 <Link href={base} className="text-brand-green font-semibold">
                     ‹ {card.short}

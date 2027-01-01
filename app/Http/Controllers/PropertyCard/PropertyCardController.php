@@ -2,7 +2,11 @@
 
 namespace App\Http\Controllers\PropertyCard;
 
+use App\Domain\Agency\Models\Agency;
+use App\Domain\Identity\Area;
+use App\Domain\Identity\AreaResolver;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\PropertyCard\AgentCards;
 use App\Domain\PropertyCard\CardChoices;
 use App\Domain\PropertyCard\CardFiles;
 use App\Domain\PropertyCard\CardHelpers;
@@ -34,6 +38,7 @@ class PropertyCardController extends Controller
         $id = '[0-9a-z]{26}';
         Route::get('property-card', [self::class, 'index'])->name('property-card.index');
         Route::post('property-card', [self::class, 'store'])->middleware('throttle:20,1')->name('property-card.store');
+        Route::post('property-card/{card}/answer', [self::class, 'answer'])->where('card', $id)->middleware('throttle:20,1')->name('property-card.answer'); // Sprint 72.8
     }
 
     /** One card's pages: outside the seller gate, so everyone but the owner gets 404. */
@@ -68,6 +73,9 @@ class PropertyCardController extends Controller
         Route::post('property-card/{card}/to-listing', [self::class, 'toListing'])->where('card', $id)->middleware('throttle:10,1')->name('property-card.to-listing'); // Sprint 72.7
         Route::get('property-card/{card}/pdf', [self::class, 'pdf'])->where('card', $id)->middleware('throttle:20,1')->name('property-card.pdf'); // Sprint 72.6
         Route::post('property-card/{card}/label', [LabelController::class, 'read'])->where('card', $id)->middleware('throttle:10,1')->name('property-card.label'); // Sprint 72.4
+        // Sprint 72.8: the agent sends the card they started; the owner changes or removes "Your agent".
+        Route::post('property-card/{card}/send', [self::class, 'send'])->where('card', $id)->middleware('throttle:10,1')->name('property-card.send');
+        Route::put('property-card/{card}/agent', [self::class, 'agent'])->where('card', $id)->middleware('throttle:10,1')->name('property-card.agent');
         Route::post('property-card/{card}/rooms/{room}/copy', [RoomController::class, 'copy'])->where('card', $id)->whereNumber('room')->middleware('throttle:30,1')->name('property-card.rooms.copy');
     }
 
@@ -88,6 +96,12 @@ class PropertyCardController extends Controller
                 'percent' => $this->cards->progress($c)['percent'],
             ])->values(),
             'listings' => $listings,
+            // Sprint 72.8: cards an agent started at the appraisal, waiting for this owner's yes
+            'waiting' => AgentCards::waitingFor($user)->map(fn (PropertyCard $c) => [
+                'id' => $c->id, 'address' => $c->shortAddress(), 'agent' => $c->agent?->name, 'agency' => $c->agency_id !== null ? Agency::query()->whereKey($c->agency_id)->value('name') : null,
+                'rooms' => $c->rooms()->count(), 'photos' => $c->files()->whereIn('kind', ['front', 'photo'])->count(),
+                'until' => $c->sent_at?->copy()->addDays(AgentCards::ANSWER_DAYS)->timezone('Australia/Sydney')->format('j F Y'),
+            ])->values(),
             'types' => ['residential' => CardChoices::HOME_TYPES, 'commercial' => CardChoices::COMMERCIAL_TYPES],
         ]);
     }
@@ -108,7 +122,9 @@ class PropertyCardController extends Controller
 
     public function show(Request $request, string $card): \Inertia\Response
     {
-        $card = PropertyCards::ownedBy($this->owner($request), $card);
+        $user = $this->owner($request);
+        $card = PropertyCards::ownedBy($user, $card);
+        $held = $card->heldByAgent();
         $rooms = $card->rooms()->with('photos')->get();
         $progress = $this->cards->progress($card);
 
@@ -149,7 +165,16 @@ class PropertyCardController extends Controller
             ])->values(),
             'helperRoles' => PropertyCardLink::ROLES,
             // Sprint 72.7: where the card can go, and the photos to choose from
-            'drafts' => CardToListing::drafts($this->owner($request))->map(fn (Listing $l) => ['id' => $l->public_id, 'address' => $l->displayAddress()])->values(),
+            // Sprint 72.8: an agent working on it before the owner takes it; or the owner's "Your agent"
+            'holder' => $held ? [
+                'owner' => $card->invite_name, 'email' => $card->invite_email,
+                'sent' => $card->sent_at?->timezone('Australia/Sydney')->format('j F'),
+                'until' => $card->sent_at?->copy()->addDays(AgentCards::ANSWER_DAYS)->timezone('Australia/Sydney')->format('j F Y'),
+                'area' => app(AreaResolver::class)->canUse($user, Area::Agent) ? 'agent' : 'agency',
+                'back' => $card->pipeline_deal_id !== null ? (app(AreaResolver::class)->canUse($user, Area::Agent) ? '/agent' : '/agency').'/pipeline/'.$card->pipeline_deal_id : null,
+            ] : null,
+            'yourAgent' => ! $held && $card->agent_id !== null ? ['name' => $card->agent?->name, 'agency' => $card->agency_id !== null ? Agency::query()->whereKey($card->agency_id)->value('name') : null] : null,
+            'drafts' => $held ? [] : CardToListing::drafts($user)->map(fn (Listing $l) => ['id' => $l->public_id, 'address' => $l->displayAddress()])->values(),
             'cardPhotos' => PropertyCardFile::query()->where('property_card_id', $card->id)->whereIn('kind', ['front', 'photo'])->whereNull('added_by_link_id')->orderBy('created_at')->limit(60)->get()
                 ->map(fn (PropertyCardFile $f) => ['id' => $f->id, 'thumb' => $this->fileUrl($card, $f->id, 'thumb')])->values(),
             'helperDays' => PropertyCardLink::DAYS,
@@ -172,9 +197,11 @@ class PropertyCardController extends Controller
         $user = $this->owner($request);
         $card = PropertyCards::ownedBy($user, $card);
         $request->validate(['confirm' => ['required', 'accepted']]);
+        $back = $card->heldByAgent() && $card->pipeline_deal_id !== null
+            ? (app(AreaResolver::class)->canUse($user, Area::Agent) ? '/agent' : '/agency').'/pipeline/'.$card->pipeline_deal_id : null;
         $this->cards->remove($card, $user);
 
-        return redirect()->route('seller.property-card.index')->with('status', 'The home and every photo on its card are deleted.');
+        return ($back !== null ? redirect($back) : redirect()->route('seller.property-card.index'))->with('status', 'The home and every photo on its card are deleted.');
     }
 
     public function front(Request $request, string $card): RedirectResponse
@@ -212,11 +239,48 @@ class PropertyCardController extends Controller
         ]);
     }
 
+    /** Sprint 72.8: the agent who started the card sends it to the owner (again, if the email was wrong). */
+    public function send(Request $request, string $card, AgentCards $agents): RedirectResponse
+    {
+        $user = $this->owner($request);
+        $card = PropertyCards::ownedBy($user, $card);
+        abort_unless($card->heldByAgent() && $card->agent_id === $user->id, 404);
+        $data = $request->validate(['email' => ['nullable', 'email:rfc', 'max:190']]);
+        $agents->send($card, $user, $data['email'] ?? null);
+
+        return back()->with('status', 'Sent to '.$card->invite_email.'. It becomes theirs when they say yes, and then you can no longer open it.');
+    }
+
+    /** Sprint 72.8: the owner says whether it is their home. */
+    public function answer(Request $request, string $card, AgentCards $agents): RedirectResponse
+    {
+        $user = $this->owner($request);
+        $row = PropertyCard::query()->whereKey($card)->first();
+        abort_if($row === null, 404);
+        $yes = $request->validate(['yes' => ['required', 'boolean']])['yes'];
+        $agents->answer($row, $user, (bool) $yes);
+
+        return $yes
+            ? redirect()->route('seller.property-card.show', $row->id)->with('status', 'It is your Property Card now. Only you can open it.')
+            : redirect()->route('seller.property-card.index')->with('status', 'Deleted, with every photo on it.');
+    }
+
+    /** Sprint 72.8: the owner changes "Your agent" (by email) or removes it (no email). The agent is not told. */
+    public function agent(Request $request, string $card, AgentCards $agents): RedirectResponse
+    {
+        $user = $this->owner($request);
+        $card = PropertyCards::ownerOnly($user, $card);
+        $email = $request->validate(['email' => ['nullable', 'email:rfc', 'max:190']])['email'] ?? null;
+        $agents->changeAgent($card, $user, $email);
+
+        return back()->with('status', $email === null || $email === '' ? 'Removed. No agent shows on your card.' : 'Your agent is changed.');
+    }
+
     /** Sprint 72.7: chosen photos, features, room sizes and what stays go into one of the owner's draft listings. */
     public function toListing(Request $request, string $card, CardToListing $move): RedirectResponse
     {
         $user = $this->owner($request);
-        $card = PropertyCards::ownedBy($user, $card);
+        $card = PropertyCards::ownerOnly($user, $card);
         $data = $request->validate([
             'listing' => ['required', 'string', 'max:40'],
             'photos' => ['array', 'max:50'], 'photos.*' => ['string', 'size:26'],
@@ -238,7 +302,7 @@ class PropertyCardController extends Controller
     /** Sprint 72.6: the card as a PDF for an insurer, with or without prices and serial numbers. */
     public function pdf(Request $request, string $card, CardPdf $pdf): Response
     {
-        $card = PropertyCards::ownedBy($this->owner($request), $card);
+        $card = PropertyCards::ownerOnly($this->owner($request), $card);
         $private = $request->boolean('prices');
         $name = 'Property Card - '.preg_replace('/[^A-Za-z0-9 ]/', '', $card->shortAddress()).'.pdf';
 

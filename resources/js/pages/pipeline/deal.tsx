@@ -6,6 +6,7 @@ import InputError from '@/components/input-error';
 import { FlashStatus } from '@/components/soldly/flash-status';
 import { RecordTasks } from '@/components/soldly/my-day';
 import { PageHeader } from '@/components/soldly/page-header';
+import { AgentPropertyCard, type AgentCardInfo } from '@/components/soldly/property-card/agent-start';
 import { SectionCard } from '@/components/soldly/section-card';
 import BackOfficeShell from '@/layouts/back-office-shell';
 
@@ -47,6 +48,7 @@ interface DealProps {
     assignments: { agent: string; reason: string; at: string; moved: string | null }[];
     tasks?: { id: number; title: string; due_at: string | null; who: string | null }[];
     repeats?: Record<string, string>;
+    propertyCard?: AgentCardInfo | null;
 }
 
 const input = 'border-brand-line mt-1 block w-full rounded-xl border bg-white px-3 py-2';
@@ -272,6 +274,7 @@ export default function Deal({
     tasks = [],
     repeats = {},
     copilotVoice = false,
+    propertyCard = null,
 }: DealProps) {
     const note = useForm({ kind: 'call', body: '' });
     const lost = useForm({ stage: 'lost', lost_reason: '' });
@@ -358,6 +361,11 @@ export default function Deal({
             <SectionCard title="Appraisals">
                 <Appraisals area={area} deal={deal} appraisals={appraisals} checklist={checklist} />
             </SectionCard>
+            {propertyCard && (
+                <SectionCard title="Property Card">
+                    <AgentPropertyCard area={area} dealId={deal.id} info={propertyCard} />
+                </SectionCard>
+            )}
             <SectionCard title="Proposals">
                 {proposals.length > 0 && (
                     <ul className="mb-3 grid gap-1 text-sm">

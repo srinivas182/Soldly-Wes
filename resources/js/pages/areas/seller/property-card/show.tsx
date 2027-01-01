@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { FlashStatus } from '@/components/soldly/flash-status';
 import { HelpDialog, type HelpLink } from '@/components/soldly/property-card/help-dialog';
+import { AgentBanner, type CardHolder, YourAgent } from '@/components/soldly/property-card/holder';
 import { ListingDialog } from '@/components/soldly/property-card/listing-dialog';
 import { ProgressRing, RoomTile } from '@/components/soldly/property-card/parts';
 import { Button } from '@/components/ui/button';
@@ -61,6 +62,8 @@ interface ShowProps {
     helperDays?: number[];
     drafts?: { id: string; address: string }[];
     cardPhotos?: { id: string; thumb: string }[];
+    holder?: CardHolder | null;
+    yourAgent?: { name: string | null; agency: string | null } | null;
 }
 
 export interface HomeChoices {
@@ -86,6 +89,8 @@ export default function PropertyCardShow({
     helperDays = [1, 7, 30],
     drafts = [],
     cardPhotos = [],
+    holder = null,
+    yourAgent = null,
 }: ShowProps) {
     const [helping, setHelping] = useState(false);
     const [toListing, setToListing] = useState(false);
@@ -114,16 +119,22 @@ export default function PropertyCardShow({
     };
 
     return (
-        <BackOfficeShell area="seller" title={`Property Card · ${card.short}`}>
+        <BackOfficeShell area={holder?.area ?? 'seller'} title={`Property Card · ${card.short}`}>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
-                <Link href="/seller/property-card" className="text-brand-green font-semibold">
-                    ‹ All homes
-                </Link>
+                {holder ? (
+                    <span className="text-brand-muted">Property Card for the owner</span>
+                ) : (
+                    <Link href="/seller/property-card" className="text-brand-green font-semibold">
+                        ‹ All homes
+                    </Link>
+                )}
                 <span className="text-brand-muted flex items-center gap-1.5">
-                    <Lock className="size-3.5" aria-hidden /> Only you can open this card · saves by itself
+                    <Lock className="size-3.5" aria-hidden /> {holder ? 'Only you, until the owner takes it' : 'Only you can open this card'} · saves
+                    by itself
                 </span>
             </div>
             <FlashStatus />
+            {holder && <AgentBanner base={base} holder={holder} />}
 
             <section className="relative h-64 overflow-hidden rounded-2xl sm:h-80" aria-label="Your home">
                 {card.front ? (
@@ -260,8 +271,8 @@ export default function PropertyCardShow({
                 </li>
             </ul>
 
-            <h2 className="mt-6 mb-3 text-lg font-bold">Use it</h2>
-            <div className="grid gap-3 sm:grid-cols-3">
+            {!holder && <h2 className="mt-6 mb-3 text-lg font-bold">Use it</h2>}
+            <div className={holder ? 'hidden' : 'grid gap-3 sm:grid-cols-3'}>
                 <button
                     type="button"
                     onClick={() => setHelping(true)}
@@ -307,6 +318,7 @@ export default function PropertyCardShow({
             </div>
 
             <HomeDetails card={card} types={types} base={base} home={home} />
+            {yourAgent && <YourAgent base={base} agent={yourAgent} />}
             <Dialog open={pdf} onOpenChange={setPdf}>
                 <DialogContent>
                     <DialogHeader>
@@ -354,7 +366,7 @@ export default function PropertyCardShow({
                     onClick={() => setRemoving(true)}
                     className="text-brand-orange text-sm font-semibold underline-offset-4 hover:underline"
                 >
-                    Take this home away
+                    {holder ? 'Delete this card' : 'Take this home away'}
                 </button>
             </div>
 

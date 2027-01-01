@@ -14,7 +14,15 @@ use Illuminate\Support\Carbon;
  * The owner's own record of their home (Sprint 72.1). Only the owner opens it: staff and HQ get "not found".
  *
  * @property string $id
- * @property int $owner_id
+ * @property int|null $owner_id null while an agent holds the card (Sprint 72.8)
+ * @property int|null $agent_id
+ * @property int|null $agency_id
+ * @property int|null $pipeline_deal_id
+ * @property string|null $invite_name
+ * @property string|null $invite_email
+ * @property Carbon|null $owner_said_yes_at
+ * @property Carbon|null $sent_at
+ * @property Carbon|null $claimed_at
  * @property int|null $listing_id
  * @property string $category
  * @property string $property_type
@@ -40,14 +48,31 @@ class PropertyCard extends Model
 {
     use HasUlids;
 
-    protected $fillable = ['owner_id', 'listing_id', 'category', 'property_type', 'unit_number', 'street_number', 'street_name',
+    protected $fillable = ['owner_id', 'agent_id', 'agency_id', 'pipeline_deal_id', 'invite_name', 'invite_email', 'owner_said_yes_at', 'sent_at', 'claimed_at', 'listing_id', 'category', 'property_type', 'unit_number', 'street_number', 'street_name',
         'suburb', 'state', 'postcode', 'beds', 'baths', 'cars', 'land_m2', 'house_m2', 'front_file_id',
         'features', 'hot_water', 'power', 'plan'];
 
     protected function casts(): array
     {
         return ['beds' => 'integer', 'baths' => 'integer', 'cars' => 'integer', 'land_m2' => 'float', 'house_m2' => 'float',
-            'features' => 'array', 'power' => 'array', 'check_told_at' => 'datetime'];
+            'features' => 'array', 'power' => 'array', 'check_told_at' => 'datetime',
+            'owner_said_yes_at' => 'datetime', 'sent_at' => 'datetime', 'claimed_at' => 'datetime'];
+    }
+
+    /**
+     * Sprint 72.8: the agent who started the card at an appraisal; after the owner says yes, shown only as "Your agent".
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function agent(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'agent_id');
+    }
+
+    /** Sprint 72.8: started by an agent and not yet taken by its owner. */
+    public function heldByAgent(): bool
+    {
+        return $this->owner_id === null && $this->claimed_at === null;
     }
 
     /** @return BelongsTo<User, $this> */

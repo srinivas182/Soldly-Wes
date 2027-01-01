@@ -7,6 +7,7 @@ use App\Domain\Listing\Models\Listing;
 use App\Domain\Marketing\Models\TemplateDesigner;
 use App\Domain\Marketplace\Models\FullServiceMove;
 use App\Domain\Partners\Models\Partner;
+use App\Domain\PropertyCard\Models\PropertyCard;
 use App\Domain\Seller\Credits\PackageCredit;
 use App\Domain\Shared\Tenancy\CurrentAgency;
 use App\Models\User;
@@ -79,6 +80,9 @@ class AreaResolver
             || Listing::acrossAgencies()->where('seller_id', $user->id)->exists()
             || FullServiceMove::query()->where('seller_id', $user->id)->where('status', 'moved')->exists()
             // A seller who bought a package for their property before listing it (Sprint 30.3).
-            || PackageCredit::query()->where('buyer_id', $user->id)->whereNull('agency_id')->where('status', '!=', PackageCredit::PENDING)->exists();
+            || PackageCredit::query()->where('buyer_id', $user->id)->whereNull('agency_id')->where('status', '!=', PackageCredit::PENDING)->exists()
+            // An owner with a Property Card, or one an agent sent them after the appraisal (Sprint 72.8).
+            || PropertyCard::query()->where('owner_id', $user->id)->exists()
+            || ($user->email_verified_at !== null && PropertyCard::query()->whereNull('owner_id')->whereNotNull('sent_at')->where('invite_email', mb_strtolower((string) $user->email))->exists());
     }
 }
