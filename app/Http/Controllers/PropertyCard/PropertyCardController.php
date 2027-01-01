@@ -5,8 +5,10 @@ namespace App\Http\Controllers\PropertyCard;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\PropertyCard\CardChoices;
 use App\Domain\PropertyCard\CardFiles;
+use App\Domain\PropertyCard\CardHelpers;
 use App\Domain\PropertyCard\Models\PropertyCard;
 use App\Domain\PropertyCard\Models\PropertyCardFile;
+use App\Domain\PropertyCard\Models\PropertyCardLink;
 use App\Domain\PropertyCard\Models\PropertyCardRoom;
 use App\Domain\PropertyCard\PropertyCards;
 use App\Http\Controllers\Controller;
@@ -56,6 +58,11 @@ class PropertyCardController extends Controller
         Route::delete('property-card/{card}/things/{thing}', [ThingController::class, 'destroy'])->where('card', $id)->whereNumber('thing')->name('property-card.things.destroy');
         Route::post('property-card/{card}/things/{thing}/receipt', [ThingController::class, 'receipt'])->where('card', $id)->whereNumber('thing')->middleware('throttle:30,1')->name('property-card.things.receipt');
         Route::delete('property-card/{card}/things/{thing}/receipt', [ThingController::class, 'removeReceipt'])->where('card', $id)->whereNumber('thing')->name('property-card.things.receipt.destroy');
+        // Sprint 72.5: helpers by link
+        Route::post('property-card/{card}/links', [HelpLinkController::class, 'store'])->where('card', $id)->middleware('throttle:20,1')->name('property-card.links.store');
+        Route::delete('property-card/{card}/links/{link}', [HelpLinkController::class, 'end'])->where('card', $id)->whereNumber('link')->name('property-card.links.end');
+        Route::post('property-card/{card}/helper/keep', [HelpLinkController::class, 'keep'])->where('card', $id)->middleware('throttle:120,1')->name('property-card.helper.keep');
+        Route::post('property-card/{card}/helper/remove', [HelpLinkController::class, 'remove'])->where('card', $id)->middleware('throttle:120,1')->name('property-card.helper.remove');
         Route::post('property-card/{card}/label', [LabelController::class, 'read'])->where('card', $id)->middleware('throttle:10,1')->name('property-card.label'); // Sprint 72.4
         Route::post('property-card/{card}/rooms/{room}/copy', [RoomController::class, 'copy'])->where('card', $id)->whereNumber('room')->middleware('throttle:30,1')->name('property-card.rooms.copy');
     }
@@ -126,9 +133,18 @@ class PropertyCardController extends Controller
                 'area' => $r->area(),
                 'photo' => $r->photos->first() !== null ? $this->fileUrl($card, $r->photos->first()->id, 'thumb') : null,
                 'missing' => PropertyCards::missing($r, $r->photos->count()),
+                'from_helpers' => $r->photos->whereNotNull('added_by_link_id')->count() + count($r->helper_fields ?? []),
             ])->values(),
             'progress' => $progress,
             'roomKinds' => CardChoices::rooms($card->category),
+            'links' => $card->links()->limit(20)->get()->map(fn (PropertyCardLink $l) => [
+                'id' => $l->id, 'name' => $l->name, 'role' => PropertyCardLink::ROLES[$l->role] ?? $l->role,
+                'rooms' => $rooms->whereIn('id', $l->room_ids)->map(fn (PropertyCardRoom $r) => $r->label())->values(),
+                'until' => $l->expires_at->timezone('Australia/Sydney')->format('j M, g:i a'), 'opened' => $l->opened_at !== null, 'live' => $l->live(),
+                'url' => $l->live() ? CardHelpers::url($l) : null,
+            ])->values(),
+            'helperRoles' => PropertyCardLink::ROLES,
+            'helperDays' => PropertyCardLink::DAYS,
             'home' => ['features' => CardChoices::features($card->category), 'featureGroups' => (array) config('listing.feature_groups') + ['commercial' => 'Commercial'],
                 'hotWater' => CardChoices::HOT_WATER, 'power' => CardChoices::HOME_POWER, 'plans' => CardChoices::PLANS],
             'types' => ['residential' => CardChoices::HOME_TYPES, 'commercial' => CardChoices::COMMERCIAL_TYPES],

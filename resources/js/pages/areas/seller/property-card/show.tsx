@@ -1,8 +1,9 @@
 import { Link, router } from '@inertiajs/react';
-import { ArrowRight, Camera, ChevronDown, Lock, MoreHorizontal, Plus } from 'lucide-react';
+import { ArrowRight, Camera, ChevronDown, Lock, MoreHorizontal, Plus, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { FlashStatus } from '@/components/soldly/flash-status';
+import { HelpDialog, type HelpLink } from '@/components/soldly/property-card/help-dialog';
 import { ProgressRing, RoomTile } from '@/components/soldly/property-card/parts';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -18,6 +19,7 @@ export interface CardRoom {
     area: number | null;
     photo: string | null;
     missing: string[];
+    from_helpers?: number;
 }
 
 interface ShowProps {
@@ -53,6 +55,9 @@ interface ShowProps {
     roomKinds: string[];
     types: CardTypes;
     home?: HomeChoices;
+    links?: HelpLink[];
+    helperRoles?: Record<string, string>;
+    helperDays?: number[];
 }
 
 export interface HomeChoices {
@@ -66,7 +71,18 @@ export interface HomeChoices {
 const opts = { preserveScroll: true, preserveState: true } as const;
 
 /** One home's Property Card: the front photo, how much is done, what comes next, and the rooms (Sprint 72.1). */
-export default function PropertyCardShow({ card, rooms, progress, roomKinds, types, home }: ShowProps) {
+export default function PropertyCardShow({
+    card,
+    rooms,
+    progress,
+    roomKinds,
+    types,
+    home,
+    links = [],
+    helperRoles = {},
+    helperDays = [1, 7, 30],
+}: ShowProps) {
+    const [helping, setHelping] = useState(false);
     const frontInput = useRef<HTMLInputElement>(null);
     const [uploading, setUploading] = useState(false);
     const [removing, setRemoving] = useState(false);
@@ -192,6 +208,11 @@ export default function PropertyCardShow({ card, rooms, progress, roomKinds, typ
                                 done={r.missing.length === 0}
                                 parts={r.missing.length < 3 && r.missing.length > 0 ? `${3 - r.missing.length} of 3` : undefined}
                             />
+                            {(r.from_helpers ?? 0) > 0 && (
+                                <span className="bg-brand-ink absolute top-2 left-2 rounded-full px-2 py-0.5 text-[11px] font-semibold text-white">
+                                    New from a helper
+                                </span>
+                            )}
                         </Link>
                         <button
                             type="button"
@@ -231,7 +252,36 @@ export default function PropertyCardShow({ card, rooms, progress, roomKinds, typ
                 </li>
             </ul>
 
+            <h2 className="mt-6 mb-3 text-lg font-bold">Use it</h2>
+            <div className="grid gap-3 sm:grid-cols-3">
+                <button
+                    type="button"
+                    onClick={() => setHelping(true)}
+                    className="border-brand-line flex items-start gap-3 rounded-2xl border bg-white p-4 text-left"
+                >
+                    <span className="bg-brand-mint text-brand-green grid size-9 shrink-0 place-items-center rounded-xl" aria-hidden>
+                        <Users className="size-4" />
+                    </span>
+                    <span>
+                        <b className="block text-sm">Get help</b>
+                        <span className="text-brand-muted text-sm">
+                            A link for a photographer, a trade or family. Only the rooms you choose.
+                            {links.filter((l) => l.live).length > 0 && ` ${links.filter((l) => l.live).length} open.`}
+                        </span>
+                    </span>
+                </button>
+            </div>
+
             <HomeDetails card={card} types={types} base={base} home={home} />
+            <HelpDialog
+                open={helping}
+                onClose={() => setHelping(false)}
+                base={base}
+                rooms={rooms.map((r) => ({ id: r.id, label: r.label }))}
+                links={links}
+                roles={helperRoles}
+                days={helperDays}
+            />
 
             <div className="mt-8 text-center">
                 <button

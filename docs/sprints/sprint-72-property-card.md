@@ -206,3 +206,12 @@ the picture and refuses it otherwise, re-encodes it (no place or camera), sends 
 (checker model), keeps nothing, and throws away any answer with nine or more digits in a row. Free; 10 a minute, 40 a
 day per owner; "I'll type it" always there; a kind message when AI is off. The result opens the appliance form with
 "Check the words, then add the price". Privacy page updated. Tests: LabelTest (5), label-reader.test.tsx.
+
+**72.5, 1 Jan 2027.** Get help: the owner names the helper, says who they are (photographer, trade, family, someone
+else), chooses rooms and 1, 7 or 30 days, and gets a link of 40 random characters (stored as a hash for lookup and
+encrypted so the owner can copy it again; ten open at most). The helper's page needs no account, sends `noindex` and
+no referrer, and shows the address and, for the chosen rooms only, sizes, surfaces and what the helper added: never the
+owner's photos, prices, serial numbers, notes or other rooms. A helper adds photos and appliances and fills in sizes and
+surfaces that are still empty (the owner's own words stay). Everything they add is marked "Added by …"; the owner keeps
+or removes it. "End it" ends a link at once; it also ends by itself. Taking the home away deletes its links. Tests:
+HelperTest (7), help.test.tsx.

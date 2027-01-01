@@ -37,13 +37,14 @@ export interface RoomData {
     notes: string | null;
     has_bench: boolean;
     missing: string[];
+    helper_fields?: Record<string, string>;
 }
 
 interface RoomProps {
     card: { id: string; short: string; category: string };
     room: RoomData;
-    photos: { id: string; large: string; thumb: string }[];
-    things?: Thing[];
+    photos: { id: string; large: string; thumb: string; added_by?: string | null }[];
+    things?: (Thing & { added_by?: string | null })[];
     place: { at: number; of: number; prev: number | null; next: number | null };
     choices: {
         floors: string[];
@@ -60,7 +61,16 @@ interface RoomProps {
     };
 }
 
-type Form = Omit<RoomData, 'id' | 'kind' | 'label' | 'area' | 'has_bench' | 'missing'>;
+type Form = Omit<RoomData, 'id' | 'kind' | 'label' | 'area' | 'has_bench' | 'missing' | 'helper_fields'>;
+const FIELD_WORDS: Record<string, string> = {
+    long_m: 'length',
+    wide_m: 'width',
+    ceiling_m: 'ceiling height',
+    area_m2: 'area',
+    floor: 'floor',
+    walls: 'walls',
+    bench: 'benchtop',
+};
 const opts = { preserveScroll: true, preserveState: true } as const;
 const num = (v: string): number | null => (v === '' || Number.isNaN(Number(v)) ? null : Number(v));
 
@@ -157,6 +167,13 @@ export default function PropertyCardRoom({ card, room, photos, things = [], plac
         );
     };
     const shown = photos[Math.min(photo, photos.length - 1)];
+    const review = (action: 'keep' | 'remove', type: 'file' | 'thing' | 'field', id: string | number, field?: string) =>
+        router.post(
+            `${base}/helper/${action}`,
+            { type, id: String(id), field: field ?? null },
+            { preserveScroll: true, onSuccess: () => router.reload() },
+        );
+    const helperFields = Object.entries(room.helper_fields ?? {});
     const pins = shown ? things.filter((t) => t.pin_file_id === shown.id && t.pin_x !== null && t.pin_y !== null) : [];
     const placePin = (e: React.MouseEvent<HTMLButtonElement>) => {
         if (!pinFor || !shown) return;
@@ -181,6 +198,32 @@ export default function PropertyCardRoom({ card, room, photos, things = [], plac
                 </span>
             </div>
             <FlashStatus />
+            {helperFields.length > 0 && (
+                <div className="border-brand-gold mb-3 rounded-2xl border-2 bg-white p-3 text-sm" role="note">
+                    <b>New from a helper</b>
+                    <ul className="mt-1 space-y-1">
+                        {helperFields.map(([field, who]) => (
+                            <li key={field} className="flex flex-wrap items-center gap-2">
+                                {who} added the {FIELD_WORDS[field] ?? field}.
+                                <button
+                                    type="button"
+                                    className="text-brand-green font-semibold"
+                                    onClick={() => review('keep', 'field', room.id, field)}
+                                >
+                                    Keep
+                                </button>
+                                <button
+                                    type="button"
+                                    className="text-brand-orange font-semibold"
+                                    onClick={() => review('remove', 'field', room.id, field)}
+                                >
+                                    Remove
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
 
             <div className="grid gap-4 lg:grid-cols-[1fr_420px]">
                 <section aria-label="Photos">
@@ -236,6 +279,17 @@ export default function PropertyCardRoom({ card, room, photos, things = [], plac
                             >
                                 <Check className="size-5" />
                             </span>
+                        )}
+                        {shown?.added_by && (
+                            <div className="absolute top-3 left-3 z-10 flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-semibold shadow">
+                                Added by {shown.added_by}
+                                <button type="button" className="text-brand-green" onClick={() => review('keep', 'file', shown.id)}>
+                                    Keep
+                                </button>
+                                <button type="button" className="text-brand-orange" onClick={() => review('remove', 'file', shown.id)}>
+                                    Remove
+                                </button>
+                            </div>
                         )}
                         {shown && (
                             <button
@@ -316,7 +370,7 @@ export default function PropertyCardRoom({ card, room, photos, things = [], plac
                         ) : (
                             <ul className="divide-brand-line mt-2 divide-y">
                                 {things.map((t, i) => (
-                                    <li key={t.id}>
+                                    <li key={t.id} className="flex items-center gap-2">
                                         <button
                                             type="button"
                                             onClick={() => setEditing(t)}
@@ -329,6 +383,11 @@ export default function PropertyCardRoom({ card, room, photos, things = [], plac
                                                 <b>{t.name}</b>
                                                 <span className="text-brand-muted"> {[t.brand, t.model, t.power].filter(Boolean).join(' · ')}</span>
                                             </span>
+                                            {t.added_by && (
+                                                <span className="bg-brand-gold text-brand-ink rounded-full px-2 py-0.5 text-[11px] font-semibold">
+                                                    Added by {t.added_by}
+                                                </span>
+                                            )}
                                             {t.stays && (
                                                 <span className="bg-brand-mint text-brand-green-dark rounded-full px-2 py-0.5 text-[11px] font-semibold">
                                                     Stays
@@ -341,6 +400,16 @@ export default function PropertyCardRoom({ card, room, photos, things = [], plac
                                                 </span>
                                             )}
                                         </button>
+                                        {t.added_by && (
+                                            <span className="flex shrink-0 gap-2 text-xs font-semibold">
+                                                <button type="button" className="text-brand-green" onClick={() => review('keep', 'thing', t.id)}>
+                                                    Keep
+                                                </button>
+                                                <button type="button" className="text-brand-orange" onClick={() => review('remove', 'thing', t.id)}>
+                                                    Remove
+                                                </button>
+                                            </span>
+                                        )}
                                     </li>
                                 ))}
                             </ul>

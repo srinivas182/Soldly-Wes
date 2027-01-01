@@ -191,6 +191,7 @@ use App\Http\Controllers\Projects\AgentProjectsController;
 use App\Http\Controllers\Projects\NetworkProjectsController;
 use App\Http\Controllers\Projects\ProjectPageController;
 use App\Http\Controllers\Projects\ProjectPartnerController;
+use App\Http\Controllers\PropertyCard\HelperController;
 use App\Http\Controllers\PropertyCard\PropertyCardController;
 use App\Http\Controllers\ProposalPublicController;
 use App\Http\Controllers\Rental\ApplicationsController as RentalApplicationsController;
@@ -520,11 +521,15 @@ Route::middleware(['auth'])->group(function () {
     Route::get('invoices/{invoice}/pdf', InvoiceController::class)->name('invoices.pdf');
 });
 
+// Sprint 72.5: the Property Card helper's page: no account, chosen rooms only, noindex.
+HelperController::routes();
+
 Route::middleware(['auth', 'verified'])->group(function () {
     NotificationsController::routes(); // the notification bell (Sprint 14.7)
     Route::post('feedback', [FeedbackController::class, 'store'])->middleware('throttle:10,1')->name('feedback.store'); // beta feedback (Sprint 22.4)
     Route::get('search', SearchController::class)->middleware('throttle:90,1')->name('search');
     Route::post('tours/{tour}/seen', [ToursController::class, 'seen'])->name('tours.seen');
+    // Sprint 72.5: a helper's link, no account needed (outside this auth group, below)
     // Sprint 72.1: one card's pages sit outside the seller gate, so anyone but the owner (staff and HQ too) gets 404.
     Route::prefix('seller')->name('seller.')->group(fn () => PropertyCardController::cardRoutes());
     Route::get('seller', SellerHomeController::class)->middleware('area:seller')->name('seller.home');
