@@ -231,5 +231,7 @@ Schedule::call(function (): void {
 })->name('partners-payouts')->dailyAt('06:20')->timezone('Australia/Sydney')->onOneServer();
 Schedule::command('soldly:academy:videos')->everyTwoMinutes()->withoutOverlapping()->onOneServer(); // Academy presenter videos (Sprint 42.4)
 Schedule::command('soldly:coach:send')->everyFifteenMinutes()->withoutOverlapping()->onOneServer(); // daily coach (Sprint 42.6)
-Schedule::call(fn () => app(CardReminders::class)->send())->name('property-card-reminders')->dailyAt('09:12')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer(); // Property Card: yearly check and warranties (Sprint 72.7)
+Schedule::call(function (): void {
+    app(CardReminders::class)->send();
+})->name('property-card-reminders')->dailyAt('09:12')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer(); // Property Card: yearly check and warranties (Sprint 72.7)
 Schedule::command('soldly:recognition:prepare')->dailyAt('06:10')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer(); // 15-day recognition (Sprint 42.7)
