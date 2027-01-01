@@ -3,8 +3,9 @@ import { Camera, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Plus, Tras
 import { useEffect, useRef, useState } from 'react';
 
 import { FlashStatus } from '@/components/soldly/flash-status';
+import { LabelReader, type LabelResult } from '@/components/soldly/property-card/label-reader';
 import { RoomPlan, Swatches } from '@/components/soldly/property-card/parts';
-import { type Thing, ThingDialog } from '@/components/soldly/property-card/thing-dialog';
+import { type Thing, ThingDialog, type ThingDraft } from '@/components/soldly/property-card/thing-dialog';
 import { Button } from '@/components/ui/button';
 import BackOfficeShell from '@/layouts/back-office-shell';
 
@@ -99,6 +100,22 @@ export default function PropertyCardRoom({ card, room, photos, things = [], plac
     const first = useRef(true);
     const [editing, setEditing] = useState<Thing | 'new' | null>(null);
     const [pinFor, setPinFor] = useState<Thing | null>(null);
+    const [reading, setReading] = useState(false);
+    const [prefill, setPrefill] = useState<Partial<ThingDraft> | null>(null);
+    const [note, setNote] = useState<string | null>(null);
+    const fromLabel = (r: LabelResult) => {
+        setReading(false);
+        const found = r.name || r.brand || r.model;
+        setPrefill({ name: r.name ?? '', brand: r.brand, model: r.model, power: r.power });
+        setNote(
+            found
+                ? `Check the words, then add the price.${r.dropped ? ' We left out something that looked like a serial number.' : ''}`
+                : r.dropped
+                  ? 'We left out something that looked like a serial number. Type the rest in.'
+                  : null,
+        );
+        setEditing('new');
+    };
 
     useEffect(() => {
         if (first.current) {
@@ -271,13 +288,26 @@ export default function PropertyCardRoom({ card, room, photos, things = [], plac
                     <div className="border-brand-line mt-4 rounded-2xl border bg-white p-4" aria-label="Appliances">
                         <div className="flex items-center justify-between gap-2">
                             <h2 className="font-bold">Appliances</h2>
-                            <button
-                                type="button"
-                                onClick={() => setEditing('new')}
-                                className="text-brand-green flex items-center gap-1 text-sm font-semibold"
-                            >
-                                <Plus className="size-4" aria-hidden /> Add
-                            </button>
+                            <span className="flex gap-3">
+                                <button
+                                    type="button"
+                                    onClick={() => setReading(true)}
+                                    className="text-brand-green flex items-center gap-1 text-sm font-semibold"
+                                >
+                                    <Camera className="size-4" aria-hidden /> Read a label
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setPrefill(null);
+                                        setNote(null);
+                                        setEditing('new');
+                                    }}
+                                    className="text-brand-green flex items-center gap-1 text-sm font-semibold"
+                                >
+                                    <Plus className="size-4" aria-hidden /> Add
+                                </button>
+                            </span>
                         </div>
                         {things.length === 0 ? (
                             <p className="text-brand-muted mt-2 text-sm">
@@ -541,6 +571,8 @@ export default function PropertyCardRoom({ card, room, photos, things = [], plac
                 names={choices.things ?? []}
                 powers={choices.powerSources ?? []}
                 onClose={() => setEditing(null)}
+                prefill={prefill}
+                note={note}
                 onPin={
                     photos.length > 0
                         ? (t) => {
@@ -550,6 +582,7 @@ export default function PropertyCardRoom({ card, room, photos, things = [], plac
                         : undefined
                 }
             />
+            <LabelReader open={reading} base={base} onClose={() => setReading(false)} onResult={fromLabel} />
         </BackOfficeShell>
     );
 }

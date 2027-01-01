@@ -56,6 +56,7 @@ class PropertyCardController extends Controller
         Route::delete('property-card/{card}/things/{thing}', [ThingController::class, 'destroy'])->where('card', $id)->whereNumber('thing')->name('property-card.things.destroy');
         Route::post('property-card/{card}/things/{thing}/receipt', [ThingController::class, 'receipt'])->where('card', $id)->whereNumber('thing')->middleware('throttle:30,1')->name('property-card.things.receipt');
         Route::delete('property-card/{card}/things/{thing}/receipt', [ThingController::class, 'removeReceipt'])->where('card', $id)->whereNumber('thing')->name('property-card.things.receipt.destroy');
+        Route::post('property-card/{card}/label', [LabelController::class, 'read'])->where('card', $id)->middleware('throttle:10,1')->name('property-card.label'); // Sprint 72.4
         Route::post('property-card/{card}/rooms/{room}/copy', [RoomController::class, 'copy'])->where('card', $id)->whereNumber('room')->middleware('throttle:30,1')->name('property-card.rooms.copy');
     }
 

@@ -49,6 +49,7 @@ export function ThingDialog({
     onClose,
     onPin,
     prefill,
+    note,
 }: {
     open: boolean;
     thing: Thing | null;
@@ -59,6 +60,7 @@ export function ThingDialog({
     onClose: () => void;
     onPin?: (thing: Thing) => void;
     prefill?: Partial<ThingDraft> | null;
+    note?: string | null;
 }) {
     const [d, setD] = useState<ThingDraft>(blank(roomId));
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -106,7 +108,7 @@ export function ThingDialog({
             <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
                 <DialogHeader>
                     <DialogTitle>{thing ? thing.name : 'Add an appliance'}</DialogTitle>
-                    <DialogDescription>Only the name is needed. Add the rest when you have it.</DialogDescription>
+                    <DialogDescription>{note ?? 'Only the name is needed. Add the rest when you have it.'}</DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-3 sm:grid-cols-2">
                     <label className="text-sm sm:col-span-2">
