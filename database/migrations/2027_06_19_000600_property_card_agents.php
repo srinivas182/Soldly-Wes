@@ -13,6 +13,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('property_cards', function (Blueprint $table): void {
+            // two-step: owner_id only becomes nullable (a wider column); the release before always writes it, so both work.
             $table->foreignId('owner_id')->nullable()->change();
             $table->foreignId('agent_id')->nullable()->after('owner_id')->constrained('users')->nullOnDelete();
             $table->foreignId('agency_id')->nullable()->after('agent_id')->constrained('agencies')->nullOnDelete();
