@@ -29,17 +29,23 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property float|null $land_m2
  * @property float|null $house_m2
  * @property string|null $front_file_id
+ * @property list<string>|null $features
+ * @property string|null $hot_water
+ * @property list<string>|null $power
+ * @property string|null $plan
  */
 class PropertyCard extends Model
 {
     use HasUlids;
 
     protected $fillable = ['owner_id', 'listing_id', 'category', 'property_type', 'unit_number', 'street_number', 'street_name',
-        'suburb', 'state', 'postcode', 'beds', 'baths', 'cars', 'land_m2', 'house_m2', 'front_file_id'];
+        'suburb', 'state', 'postcode', 'beds', 'baths', 'cars', 'land_m2', 'house_m2', 'front_file_id',
+        'features', 'hot_water', 'power', 'plan'];
 
     protected function casts(): array
     {
-        return ['beds' => 'integer', 'baths' => 'integer', 'cars' => 'integer', 'land_m2' => 'float', 'house_m2' => 'float'];
+        return ['beds' => 'integer', 'baths' => 'integer', 'cars' => 'integer', 'land_m2' => 'float', 'house_m2' => 'float',
+            'features' => 'array', 'power' => 'array'];
     }
 
     /** @return BelongsTo<User, $this> */
@@ -58,6 +64,12 @@ class PropertyCard extends Model
     public function rooms(): HasMany
     {
         return $this->hasMany(PropertyCardRoom::class)->orderBy('position')->orderBy('id');
+    }
+
+    /** @return HasMany<PropertyCardThing, $this> */
+    public function things(): HasMany
+    {
+        return $this->hasMany(PropertyCardThing::class)->orderBy('id');
     }
 
     /** @return HasMany<PropertyCardFile, $this> */

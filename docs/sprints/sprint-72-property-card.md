@@ -192,3 +192,10 @@ floor, walls and benchtop (kitchen, pantry, bathrooms, laundry) from pictures or
 (heating and cooling, window frames, covering, size and locks, ceiling, storage, own lines as name and value up to 20,
 notes encrypted in the database); copy a room (size and surfaces, not photos or notes); room before and next room;
 saves by itself. Tests: RoomTest (6), room.test.tsx.
+
+**72.3, 1 Jan 2027.** Appliances: name (suggestions as you type), brand, model, runs on, price and serial number
+(encrypted in the database), month bought (not in the future), warranty until, receipt (PDF kept as it is, a photo
+re-encoded; both encrypted), stays with the home; a numbered pin on the room's photo (only a photo of the same card;
+the pin goes when the photo goes). Removing a room keeps its appliances. The home: features in the listing's own groups
+and keys (commercial features only for a commercial place), hot water, power (solar panels, home battery, mains or
+bottled gas, car charger) and plan (keep, sell, lease). Tests: ThingTest (7), room.test.tsx.

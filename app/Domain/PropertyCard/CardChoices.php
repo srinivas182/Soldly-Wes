@@ -51,6 +51,48 @@ final class CardChoices
     /** Photos in one room. */
     public const MAX_ROOM_PHOTOS = 20;
 
+    public const POWER_SOURCES = ['Electric', 'Gas', 'Induction', 'Dual fuel'];
+
+    public const HOT_WATER = ['Gas instantaneous', 'Gas storage', 'Electric storage', 'Electric heat pump', 'Solar', 'Solar with gas boost', 'Solar with electric boost'];
+
+    /** What powers the home (Sprint 72.3). */
+    public const HOME_POWER = ['Solar panels', 'Home battery', 'Mains gas', 'Bottled gas', 'Car charger'];
+
+    public const PLANS = ['keep' => 'Keep it', 'sell' => 'Sell it', 'lease' => 'Lease it'];
+
+    /** Appliances people often have, offered as you type; any name is fine. */
+    public const THINGS = ['Oven', 'Cooktop', 'Rangehood', 'Dishwasher', 'Fridge', 'Microwave', 'Washing machine', 'Dryer', 'Air conditioner',
+        'Hot water system', 'Heater', 'Ceiling fan', 'TV', 'Pool pump', 'Garage door motor', 'Alarm system', 'Solar inverter'];
+
+    /** Features only offices and shops need: shown only for a commercial place. */
+    public const COMMERCIAL_FEATURES = ['boardroom' => 'Boardroom', 'cbd_access' => 'CBD access', 'fit_out_funding' => 'Fit-out funding',
+        'freeway_access' => 'Freeway access', 'lease_incentives' => 'Lease incentives', 'loading_dock' => 'Loading docks',
+        'outdoor_space' => 'Outdoor space', 'shower_facilities' => 'Shower facilities', 'signage_options' => 'Signage options'];
+
+    /** Appliances on one card. */
+    public const MAX_THINGS = 200;
+
+    /**
+     * The features a card offers, grouped as the listing groups them; commercial ones only for a commercial place.
+     *
+     * @return array<string, array<string, string>>
+     */
+    public static function features(string $category): array
+    {
+        $groups = [];
+        foreach ((array) config('listing.features') as $group => $items) {
+            $items = array_diff_key((array) $items, self::COMMERCIAL_FEATURES);
+            if ($items !== [] && $group !== 'nearby') {
+                $groups[(string) $group] = $items;
+            }
+        }
+        if ($category === 'commercial') {
+            $groups['commercial'] = self::COMMERCIAL_FEATURES;
+        }
+
+        return $groups;
+    }
+
     /** A listing's property type, as a card type. */
     public const FROM_LISTING = [
         'house' => 'house', 'unit' => 'unit', 'apartment' => 'apartment', 'townhouse' => 'townhouse', 'villa' => 'villa',

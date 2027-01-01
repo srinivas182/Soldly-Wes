@@ -46,11 +46,13 @@ class RoomController extends Controller
                 'large' => route('seller.property-card.file', ['card' => $card->id, 'file' => $f->id, 'size' => 'large']),
                 'thumb' => route('seller.property-card.file', ['card' => $card->id, 'file' => $f->id, 'size' => 'thumb']),
             ])->values(),
+            'things' => $card->things()->where('property_card_room_id', $room->id)->get()->map(fn ($t) => ThingController::payload($t, $card->id))->values(),
             'place' => ['at' => $at + 1, 'of' => count($ids), 'prev' => $ids[$at - 1] ?? null, 'next' => $ids[$at + 1] ?? null],
             'choices' => [
                 'floors' => CardChoices::FLOORS, 'walls' => CardChoices::WALLS, 'benches' => CardChoices::BENCHES, 'ceilings' => CardChoices::CEILINGS,
                 'windows' => CardChoices::WINDOWS, 'covers' => CardChoices::WINDOW_COVERS, 'heating' => CardChoices::HEATING,
                 'maxExtras' => CardChoices::MAX_EXTRAS, 'maxPhotos' => CardChoices::MAX_ROOM_PHOTOS,
+                'powerSources' => CardChoices::POWER_SOURCES, 'things' => CardChoices::THINGS,
             ],
         ]);
     }

@@ -18,12 +18,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $width
  * @property int|null $height
  * @property int $position
+ * @property string|null $mime
  */
 class PropertyCardFile extends Model
 {
     use HasUlids;
 
-    protected $fillable = ['property_card_id', 'property_card_room_id', 'kind', 'disk', 'paths', 'width', 'height', 'position'];
+    protected $fillable = ['property_card_id', 'property_card_room_id', 'kind', 'disk', 'paths', 'width', 'height', 'position', 'mime'];
 
     protected function casts(): array
     {
