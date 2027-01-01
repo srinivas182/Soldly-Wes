@@ -129,7 +129,8 @@ export default function PropertyCardShow({
                     </Link>
                 )}
                 <span className="text-brand-muted flex items-center gap-1.5">
-                    <Lock className="size-3.5" aria-hidden /> {holder ? 'Only you, until the owner takes it' : 'Only you can open this card'} · saves by itself
+                    <Lock className="size-3.5" aria-hidden /> {holder ? 'Only you, until the owner takes it' : 'Only you can open this card'} · saves
+                    by itself
                 </span>
             </div>
             <FlashStatus />
