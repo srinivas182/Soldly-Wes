@@ -42,17 +42,31 @@ interface ShowProps {
         front: string | null;
         photos: number;
         from_listing: boolean;
+        features?: string[];
+        hot_water?: string | null;
+        power?: string[];
+        plan?: string | null;
+        things?: number;
     };
     rooms: CardRoom[];
     progress: { percent: number; done: number; of: number; next: { title: string; hint: string; room_id: number | null } | null };
     roomKinds: string[];
     types: CardTypes;
+    home?: HomeChoices;
+}
+
+export interface HomeChoices {
+    features: Record<string, Record<string, string>>;
+    featureGroups: Record<string, string>;
+    hotWater: string[];
+    power: string[];
+    plans: Record<string, string>;
 }
 
 const opts = { preserveScroll: true, preserveState: true } as const;
 
 /** One home's Property Card: the front photo, how much is done, what comes next, and the rooms (Sprint 72.1). */
-export default function PropertyCardShow({ card, rooms, progress, roomKinds, types }: ShowProps) {
+export default function PropertyCardShow({ card, rooms, progress, roomKinds, types, home }: ShowProps) {
     const frontInput = useRef<HTMLInputElement>(null);
     const [uploading, setUploading] = useState(false);
     const [removing, setRemoving] = useState(false);
@@ -66,6 +80,7 @@ export default function PropertyCardShow({ card, rooms, progress, roomKinds, typ
         card.cars !== null ? `${card.cars} car` : null,
         `${rooms.length} rooms`,
         `${card.photos} ${card.photos === 1 ? 'photo' : 'photos'}`,
+        card.things ? `${card.things} ${card.things === 1 ? 'appliance' : 'appliances'}` : null,
     ].filter(Boolean);
 
     const uploadFront = (file: File | undefined) => {
@@ -216,7 +231,7 @@ export default function PropertyCardShow({ card, rooms, progress, roomKinds, typ
                 </li>
             </ul>
 
-            <HomeDetails card={card} types={types} base={base} />
+            <HomeDetails card={card} types={types} base={base} home={home} />
 
             <div className="mt-8 text-center">
                 <button
@@ -295,9 +310,13 @@ function RoomDialog({ room, base, onClose }: { room: CardRoom | null; base: stri
 }
 
 /** The home's facts, saved by themselves a moment after each change. */
-function HomeDetails({ card, types, base }: { card: ShowProps['card']; types: CardTypes; base: string }) {
+function HomeDetails({ card, types, base, home }: { card: ShowProps['card']; types: CardTypes; base: string; home?: HomeChoices }) {
     const [open, setOpen] = useState(false);
-    const [data, setData] = useState({
+    const [data, setData] = useState<Record<string, string | number | string[] | null>>({
+        features: card.features ?? [],
+        hot_water: card.hot_water ?? null,
+        power: card.power ?? [],
+        plan: card.plan ?? null,
         property_type: card.property_type,
         beds: card.beds ?? '',
         baths: card.baths ?? '',
@@ -313,18 +332,34 @@ function HomeDetails({ card, types, base }: { card: ShowProps['card']; types: Ca
             return;
         }
         const t = setTimeout(() => {
-            const clean = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v === '' ? null : v]));
+            const clean = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v === '' ? null : v])) as Record<string, string>;
             router.patch(base, clean, { ...opts, onSuccess: () => setSaved(true) });
         }, 700);
         return () => clearTimeout(t);
     }, [data, base]);
     const typeList = card.category === 'commercial' ? types.commercial : types.residential;
+    const list = (key: 'features' | 'power') => (Array.isArray(data[key]) ? (data[key] as string[]) : []);
+    const toggle = (key: 'features' | 'power', v: string) => {
+        setSaved(false);
+        setData((d) => ({ ...d, [key]: list(key).includes(v) ? list(key).filter((x) => x !== v) : [...list(key), v] }));
+    };
+    const chip = (key: 'features' | 'power', v: string, label: string) => (
+        <button
+            key={v}
+            type="button"
+            aria-pressed={list(key).includes(v)}
+            onClick={() => toggle(key, v)}
+            className={`rounded-full border px-3 py-1.5 text-sm ${list(key).includes(v) ? 'border-brand-green bg-brand-mint text-brand-green-dark font-semibold' : 'border-brand-line'}`}
+        >
+            {label}
+        </button>
+    );
     const num = (key: 'beds' | 'baths' | 'cars' | 'land_m2' | 'house_m2', label: string) => (
         <label className="text-sm">
             <span className="text-brand-muted mb-1 block text-xs font-semibold">{label}</span>
             <input
                 inputMode="decimal"
-                value={data[key]}
+                value={(data[key] as string | number | null) ?? ''}
                 onChange={(e) => {
                     setSaved(false);
                     setData((d) => ({ ...d, [key]: e.target.value.replace(/[^0-9.]/g, '') }));
@@ -343,7 +378,8 @@ function HomeDetails({ card, types, base }: { card: ShowProps['card']; types: Ca
             >
                 The home{' '}
                 <span className="text-brand-muted flex items-center gap-2 text-xs font-normal">
-                    {saved ? 'Saved' : 'Type, rooms and sizes'} <ChevronDown className={`size-4 transition ${open ? 'rotate-180' : ''}`} />
+                    {saved ? 'Saved' : 'Type, sizes, features, hot water and power'}{' '}
+                    <ChevronDown className={`size-4 transition ${open ? 'rotate-180' : ''}`} />
                 </span>
             </button>
             {open && (
@@ -351,7 +387,7 @@ function HomeDetails({ card, types, base }: { card: ShowProps['card']; types: Ca
                     <label className="text-sm sm:col-span-3 lg:col-span-1">
                         <span className="text-brand-muted mb-1 block text-xs font-semibold">Type</span>
                         <select
-                            value={data.property_type}
+                            value={String(data.property_type ?? '')}
                             onChange={(e) => {
                                 setSaved(false);
                                 setData((d) => ({ ...d, property_type: e.target.value }));
@@ -370,6 +406,65 @@ function HomeDetails({ card, types, base }: { card: ShowProps['card']; types: Ca
                     {num('cars', 'Car spaces')}
                     {num('land_m2', 'Land, m²')}
                     {num('house_m2', 'House, m²')}
+                    {home && (
+                        <>
+                            <label className="text-sm sm:col-span-3">
+                                <span className="text-brand-muted mb-1 block text-xs font-semibold">Hot water</span>
+                                <select
+                                    value={String(data.hot_water ?? '')}
+                                    onChange={(e) => {
+                                        setSaved(false);
+                                        setData((d) => ({ ...d, hot_water: e.target.value || null }));
+                                    }}
+                                    className="border-brand-line h-10 w-full rounded-lg border bg-white px-2"
+                                >
+                                    <option value="">Choose</option>
+                                    {home.hotWater.map((h) => (
+                                        <option key={h}>{h}</option>
+                                    ))}
+                                </select>
+                            </label>
+                            <fieldset className="sm:col-span-3">
+                                <legend className="text-brand-muted mb-1 text-xs font-semibold">Power</legend>
+                                <div className="flex flex-wrap gap-2">{home.power.map((p) => chip('power', p, p))}</div>
+                            </fieldset>
+                            <fieldset className="sm:col-span-3 lg:col-span-6">
+                                <legend className="text-brand-muted mb-1 text-xs font-semibold">My plan</legend>
+                                <div className="flex flex-wrap gap-2">
+                                    {Object.entries(home.plans).map(([k, v]) => (
+                                        <button
+                                            key={k}
+                                            type="button"
+                                            aria-pressed={data.plan === k}
+                                            onClick={() => {
+                                                setSaved(false);
+                                                setData((d) => ({ ...d, plan: d.plan === k ? null : k }));
+                                            }}
+                                            className={`rounded-full border px-3 py-1.5 text-sm ${data.plan === k ? 'border-brand-green bg-brand-mint text-brand-green-dark font-semibold' : 'border-brand-line'}`}
+                                        >
+                                            {v}
+                                        </button>
+                                    ))}
+                                </div>
+                            </fieldset>
+                            <div className="space-y-3 sm:col-span-3 lg:col-span-6">
+                                <p className="text-brand-muted text-xs font-semibold">Features</p>
+                                {Object.entries(home.features).map(([group, items]) => (
+                                    <details key={group} className="border-brand-line rounded-xl border p-3" open={group === 'commercial'}>
+                                        <summary className="cursor-pointer text-sm font-semibold">
+                                            {home.featureGroups[group] ?? group}{' '}
+                                            <span className="text-brand-muted font-normal">
+                                                ({Object.keys(items).filter((k) => list('features').includes(k)).length})
+                                            </span>
+                                        </summary>
+                                        <div className="mt-2 flex flex-wrap gap-2">
+                                            {Object.entries(items).map(([k, v]) => chip('features', k, v))}
+                                        </div>
+                                    </details>
+                                ))}
+                            </div>
+                        </>
+                    )}
                 </div>
             )}
         </section>

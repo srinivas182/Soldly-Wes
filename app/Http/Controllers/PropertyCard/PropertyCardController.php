@@ -40,7 +40,7 @@ class PropertyCardController extends Controller
         Route::patch('property-card/{card}', [self::class, 'update'])->where('card', $id)->middleware('throttle:120,1')->name('property-card.update');
         Route::delete('property-card/{card}', [self::class, 'destroy'])->where('card', $id)->name('property-card.destroy');
         Route::post('property-card/{card}/front', [self::class, 'front'])->where('card', $id)->middleware('throttle:30,1')->name('property-card.front');
-        Route::get('property-card/{card}/files/{file}/{size}', [self::class, 'file'])->where(['card' => $id, 'file' => $id, 'size' => 'large|thumb'])->name('property-card.file');
+        Route::get('property-card/{card}/files/{file}/{size}', [self::class, 'file'])->where(['card' => $id, 'file' => $id, 'size' => 'large|thumb|original'])->name('property-card.file');
         Route::post('property-card/{card}/rooms', [self::class, 'addRoom'])->where('card', $id)->middleware('throttle:60,1')->name('property-card.rooms.store');
         Route::patch('property-card/{card}/rooms/{room}', [self::class, 'renameRoom'])->where('card', $id)->whereNumber('room')->middleware('throttle:120,1')->name('property-card.rooms.update');
         Route::delete('property-card/{card}/rooms/{room}', [self::class, 'removeRoom'])->where('card', $id)->whereNumber('room')->name('property-card.rooms.destroy');
@@ -50,6 +50,12 @@ class PropertyCardController extends Controller
         Route::put('property-card/{card}/rooms/{room}', [RoomController::class, 'update'])->where('card', $id)->whereNumber('room')->middleware('throttle:240,1')->name('property-card.rooms.save');
         Route::post('property-card/{card}/rooms/{room}/photos', [RoomController::class, 'photos'])->where('card', $id)->whereNumber('room')->middleware('throttle:60,1')->name('property-card.rooms.photos');
         Route::delete('property-card/{card}/rooms/{room}/photos/{file}', [RoomController::class, 'removePhoto'])->where(['card' => $id, 'file' => $id])->whereNumber('room')->name('property-card.rooms.photos.destroy');
+        // Sprint 72.3: appliances
+        Route::post('property-card/{card}/things', [ThingController::class, 'store'])->where('card', $id)->middleware('throttle:60,1')->name('property-card.things.store');
+        Route::put('property-card/{card}/things/{thing}', [ThingController::class, 'update'])->where('card', $id)->whereNumber('thing')->middleware('throttle:120,1')->name('property-card.things.update');
+        Route::delete('property-card/{card}/things/{thing}', [ThingController::class, 'destroy'])->where('card', $id)->whereNumber('thing')->name('property-card.things.destroy');
+        Route::post('property-card/{card}/things/{thing}/receipt', [ThingController::class, 'receipt'])->where('card', $id)->whereNumber('thing')->middleware('throttle:30,1')->name('property-card.things.receipt');
+        Route::delete('property-card/{card}/things/{thing}/receipt', [ThingController::class, 'removeReceipt'])->where('card', $id)->whereNumber('thing')->name('property-card.things.receipt.destroy');
         Route::post('property-card/{card}/rooms/{room}/copy', [RoomController::class, 'copy'])->where('card', $id)->whereNumber('room')->middleware('throttle:30,1')->name('property-card.rooms.copy');
     }
 
@@ -108,6 +114,8 @@ class PropertyCardController extends Controller
                 'front' => $card->front_file_id !== null ? $this->fileUrl($card, $card->front_file_id, 'large') : null,
                 'photos' => $rooms->sum(fn (PropertyCardRoom $r) => $r->photos->count()) + ($card->front_file_id !== null ? 1 : 0),
                 'from_listing' => $card->listing_id !== null,
+                'features' => $card->features ?? [], 'hot_water' => $card->hot_water, 'power' => $card->power ?? [], 'plan' => $card->plan,
+                'things' => $card->things()->count(),
             ],
             'rooms' => $rooms->map(fn (PropertyCardRoom $r) => [
                 'id' => $r->id,
@@ -120,6 +128,8 @@ class PropertyCardController extends Controller
             ])->values(),
             'progress' => $progress,
             'roomKinds' => CardChoices::rooms($card->category),
+            'home' => ['features' => CardChoices::features($card->category), 'featureGroups' => (array) config('listing.feature_groups') + ['commercial' => 'Commercial'],
+                'hotWater' => CardChoices::HOT_WATER, 'power' => CardChoices::HOME_POWER, 'plans' => CardChoices::PLANS],
             'types' => ['residential' => CardChoices::HOME_TYPES, 'commercial' => CardChoices::COMMERCIAL_TYPES],
         ]);
     }
@@ -167,7 +177,8 @@ class PropertyCardController extends Controller
         abort_if($row === null, 404);
 
         return response($this->files->read($row, $size), 200, [
-            'Content-Type' => 'image/jpeg',
+            'Content-Type' => $row->mime ?? 'image/jpeg',
+            'Content-Disposition' => ($row->mime ?? '') === 'application/pdf' ? 'inline; filename="receipt.pdf"' : 'inline',
             // Live test, 1 Jan 2027: never kept by the browser, so the next person on a shared computer can't see it.
             'Cache-Control' => 'private, no-store, max-age=0',
             'Pragma' => 'no-cache',
@@ -248,6 +259,13 @@ class PropertyCardController extends Controller
             'cars' => ['nullable', 'integer', 'min:0', 'max:20'],
             'land_m2' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
             'house_m2' => ['nullable', 'numeric', 'min:0', 'max:99999'],
+            // Sprint 72.3: the home
+            'features' => ['nullable', 'array', 'max:80'],
+            'features.*' => [Rule::in(array_keys(array_merge(...array_values(CardChoices::features($category)))))],
+            'hot_water' => ['nullable', Rule::in(CardChoices::HOT_WATER)],
+            'power' => ['nullable', 'array', 'max:5'],
+            'power.*' => [Rule::in(CardChoices::HOME_POWER)],
+            'plan' => ['nullable', Rule::in(array_keys(CardChoices::PLANS))],
         ], ['postcode.regex' => 'A postcode has four digits.']);
     }
 

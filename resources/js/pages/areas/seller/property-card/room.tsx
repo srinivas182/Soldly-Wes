@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { FlashStatus } from '@/components/soldly/flash-status';
 import { RoomPlan, Swatches } from '@/components/soldly/property-card/parts';
+import { type Thing, ThingDialog } from '@/components/soldly/property-card/thing-dialog';
 import { Button } from '@/components/ui/button';
 import BackOfficeShell from '@/layouts/back-office-shell';
 
@@ -41,6 +42,7 @@ interface RoomProps {
     card: { id: string; short: string; category: string };
     room: RoomData;
     photos: { id: string; large: string; thumb: string }[];
+    things?: Thing[];
     place: { at: number; of: number; prev: number | null; next: number | null };
     choices: {
         floors: string[];
@@ -52,6 +54,8 @@ interface RoomProps {
         heating: string[];
         maxExtras: number;
         maxPhotos: number;
+        powerSources?: string[];
+        things?: string[];
     };
 }
 
@@ -60,7 +64,7 @@ const opts = { preserveScroll: true, preserveState: true } as const;
 const num = (v: string): number | null => (v === '' || Number.isNaN(Number(v)) ? null : Number(v));
 
 /** One room: photos first, then the size drawn to scale, then surfaces from pictures. Saves by itself (Sprint 72.2). */
-export default function PropertyCardRoom({ card, room, photos, place, choices }: RoomProps) {
+export default function PropertyCardRoom({ card, room, photos, things = [], place, choices }: RoomProps) {
     const base = `/seller/property-card/${card.id}`;
     const [form, setForm] = useState<Form>(() => ({
         long_m: room.long_m,
@@ -93,6 +97,8 @@ export default function PropertyCardRoom({ card, room, photos, place, choices }:
     const [errors, setErrors] = useState<Record<string, string>>({});
     const fileInput = useRef<HTMLInputElement>(null);
     const first = useRef(true);
+    const [editing, setEditing] = useState<Thing | 'new' | null>(null);
+    const [pinFor, setPinFor] = useState<Thing | null>(null);
 
     useEffect(() => {
         if (first.current) {
@@ -134,6 +140,18 @@ export default function PropertyCardRoom({ card, room, photos, place, choices }:
         );
     };
     const shown = photos[Math.min(photo, photos.length - 1)];
+    const pins = shown ? things.filter((t) => t.pin_file_id === shown.id && t.pin_x !== null && t.pin_y !== null) : [];
+    const placePin = (e: React.MouseEvent<HTMLButtonElement>) => {
+        if (!pinFor || !shown) return;
+        const box = e.currentTarget.getBoundingClientRect();
+        const x = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width));
+        const y = Math.min(1, Math.max(0, (e.clientY - box.top) / box.height));
+        router.put(
+            `${base}/things/${pinFor.id}`,
+            { pin_file_id: shown.id, pin_x: Number(x.toFixed(4)), pin_y: Number(y.toFixed(4)) },
+            { ...opts, onSuccess: () => setPinFor(null) },
+        );
+    };
 
     return (
         <BackOfficeShell area="seller" title={`${room.label} · ${card.short}`}>
@@ -170,6 +188,30 @@ export default function PropertyCardRoom({ card, room, photos, place, choices }:
                         )}
                         <span className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0)_55%,rgba(10,25,20,.7))]" aria-hidden />
                         <h1 className="font-display absolute bottom-3 left-4 text-2xl font-bold text-white">{room.label}</h1>
+                        {pins.map((t) => (
+                            <button
+                                key={t.id}
+                                type="button"
+                                onClick={() => setEditing(t)}
+                                aria-label={`${t.name} in the photo`}
+                                className="bg-brand-gold text-brand-ink absolute z-10 grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-white text-xs font-bold shadow"
+                                style={{ left: `${(t.pin_x ?? 0) * 100}%`, top: `${(t.pin_y ?? 0) * 100}%` }}
+                            >
+                                {things.indexOf(t) + 1}
+                            </button>
+                        ))}
+                        {pinFor && shown && (
+                            <button
+                                type="button"
+                                onClick={placePin}
+                                className="absolute inset-0 z-20 cursor-crosshair bg-black/25"
+                                aria-label={`Press where the ${pinFor.name} is`}
+                            >
+                                <span className="text-brand-ink absolute top-3 left-1/2 -translate-x-1/2 rounded-full bg-white px-3 py-1.5 text-sm font-semibold shadow">
+                                    Press on the {pinFor.name} in the photo
+                                </span>
+                            </button>
+                        )}
                         {room.missing.length === 0 && (
                             <span
                                 className="bg-brand-green absolute right-4 bottom-3 grid size-9 place-items-center rounded-full border-2 border-white text-white"
@@ -225,6 +267,55 @@ export default function PropertyCardRoom({ card, room, photos, place, choices }:
                         />
                     </div>
                     {errors.photos && <p className="text-brand-orange mt-1 text-sm">{errors.photos}</p>}
+
+                    <div className="border-brand-line mt-4 rounded-2xl border bg-white p-4" aria-label="Appliances">
+                        <div className="flex items-center justify-between gap-2">
+                            <h2 className="font-bold">Appliances</h2>
+                            <button
+                                type="button"
+                                onClick={() => setEditing('new')}
+                                className="text-brand-green flex items-center gap-1 text-sm font-semibold"
+                            >
+                                <Plus className="size-4" aria-hidden /> Add
+                            </button>
+                        </div>
+                        {things.length === 0 ? (
+                            <p className="text-brand-muted mt-2 text-sm">
+                                Oven, dishwasher, air conditioner: brand, model, warranty and receipt in one place.
+                            </p>
+                        ) : (
+                            <ul className="divide-brand-line mt-2 divide-y">
+                                {things.map((t, i) => (
+                                    <li key={t.id}>
+                                        <button
+                                            type="button"
+                                            onClick={() => setEditing(t)}
+                                            className="flex w-full items-center gap-3 py-2.5 text-left text-sm"
+                                        >
+                                            <span className="bg-brand-gold text-brand-ink grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold">
+                                                {i + 1}
+                                            </span>
+                                            <span className="min-w-0 flex-1">
+                                                <b>{t.name}</b>
+                                                <span className="text-brand-muted"> {[t.brand, t.model, t.power].filter(Boolean).join(' · ')}</span>
+                                            </span>
+                                            {t.stays && (
+                                                <span className="bg-brand-mint text-brand-green-dark rounded-full px-2 py-0.5 text-[11px] font-semibold">
+                                                    Stays
+                                                </span>
+                                            )}
+                                            {t.warranty_until && (
+                                                <span className="text-brand-muted hidden text-xs sm:inline">
+                                                    Warranty to{' '}
+                                                    {new Date(t.warranty_until).toLocaleDateString('en-AU', { month: 'short', year: 'numeric' })}
+                                                </span>
+                                            )}
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
                 </section>
 
                 <div className="space-y-4">
@@ -442,6 +533,23 @@ export default function PropertyCardRoom({ card, room, photos, place, choices }:
                     )}
                 </div>
             </div>
+            <ThingDialog
+                open={editing !== null}
+                thing={editing === 'new' ? null : editing}
+                roomId={room.id}
+                base={base}
+                names={choices.things ?? []}
+                powers={choices.powerSources ?? []}
+                onClose={() => setEditing(null)}
+                onPin={
+                    photos.length > 0
+                        ? (t) => {
+                              setEditing(null);
+                              setPinFor(t);
+                          }
+                        : undefined
+                }
+            />
         </BackOfficeShell>
     );
 }

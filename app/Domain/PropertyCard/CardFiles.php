@@ -6,6 +6,7 @@ use App\Domain\Listing\Media\ImageProcessor;
 use App\Domain\PropertyCard\Models\PropertyCard;
 use App\Domain\PropertyCard\Models\PropertyCardFile;
 use App\Domain\PropertyCard\Models\PropertyCardRoom;
+use App\Domain\PropertyCard\Models\PropertyCardThing;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -45,9 +46,29 @@ class CardFiles
         ]);
     }
 
+    /**
+     * A receipt (Sprint 72.3): a photo is re-encoded like any other; a PDF is kept as it is, encrypted.
+     */
+    public function storeDocument(PropertyCard $card, string $bytes, string $kind): PropertyCardFile
+    {
+        if (! str_starts_with($bytes, '%PDF-')) {
+            $file = $this->storePhoto($card, $bytes, $kind);
+            $file->update(['mime' => 'image/jpeg']);
+
+            return $file;
+        }
+        $disk = self::disk();
+        $path = 'property-cards/'.$card->id.'/'.Str::lower((string) Str::ulid()).'-original.bin';
+        Storage::disk($disk)->put($path, Crypt::encryptString($bytes));
+
+        return PropertyCardFile::query()->create([
+            'property_card_id' => $card->id, 'kind' => $kind, 'disk' => $disk, 'paths' => ['original' => $path], 'mime' => 'application/pdf',
+        ]);
+    }
+
     public function read(PropertyCardFile $file, string $size): string
     {
-        $path = $file->paths[$size] ?? $file->paths['large'] ?? null;
+        $path = $file->paths[$size] ?? $file->paths['large'] ?? $file->paths['original'] ?? null;
         abort_if($path === null, 404);
 
         return Crypt::decryptString((string) Storage::disk($file->disk)->get($path));
@@ -55,6 +76,7 @@ class CardFiles
 
     public function delete(PropertyCardFile $file): void
     {
+        PropertyCardThing::query()->where('pin_file_id', $file->id)->update(['pin_file_id' => null, 'pin_x' => null, 'pin_y' => null]); // Sprint 72.3
         Storage::disk($file->disk)->delete(array_values($file->paths));
         $file->delete();
     }

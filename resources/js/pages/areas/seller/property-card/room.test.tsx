@@ -92,4 +92,39 @@ describe('A room of the Property Card (Sprint 72.2)', () => {
         expect(screen.getByLabelText('Line 1, what')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Back to the card' })).toBeInTheDocument();
     });
+
+    it('lists appliances with a pin on the photo and opens the form (Sprint 72.3)', () => {
+        const oven = {
+            id: 7,
+            room_id: 1,
+            name: 'Oven',
+            brand: 'Nordvik',
+            model: 'OV-60',
+            power: 'Electric',
+            price: 1890,
+            bought_on: '2024-03',
+            warranty_until: '2027-03-01',
+            serial: 'SN1',
+            stays: true,
+            pin_file_id: 'p1',
+            pin_x: 0.4,
+            pin_y: 0.3,
+            receipt: null,
+        };
+        render(
+            <PropertyCardRoom
+                card={{ id: 'x', short: 'A', category: 'residential' }}
+                room={room}
+                photos={[{ id: 'p1', large: '/l.jpg', thumb: '/t.jpg' }]}
+                things={oven ? [oven] : []}
+                place={{ at: 1, of: 1, prev: null, next: null }}
+                choices={{ ...choices, powerSources: ['Electric', 'Gas'], things: ['Oven'] }}
+            />,
+        );
+        expect(screen.getByRole('button', { name: 'Oven in the photo' })).toHaveStyle({ left: '40%', top: '30%' });
+        expect(screen.getByText('Stays')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: /Add$/ }));
+        expect(screen.getByText('Add an appliance')).toBeInTheDocument();
+        expect(screen.getByText(/Price and serial number are encrypted/)).toBeInTheDocument();
+    });
 });
