@@ -1,0 +1,372 @@
+import { Link, router } from '@inertiajs/react';
+import { ArrowRight, Camera, ChevronDown, Lock, MoreHorizontal, Plus } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+
+import { FlashStatus } from '@/components/soldly/flash-status';
+import { ProgressRing, RoomTile } from '@/components/soldly/property-card/parts';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import BackOfficeShell from '@/layouts/back-office-shell';
+
+import { type CardTypes } from './index';
+
+export interface CardRoom {
+    id: number;
+    kind: string;
+    name: string | null;
+    label: string;
+    area: number | null;
+    photo: string | null;
+    missing: string[];
+}
+
+interface ShowProps {
+    card: {
+        id: string;
+        address: string;
+        short: string;
+        category: string;
+        property_type: string;
+        type_label: string;
+        unit_number: string | null;
+        street_number: string | null;
+        street_name: string;
+        suburb: string;
+        state: string;
+        postcode: string;
+        beds: number | null;
+        baths: number | null;
+        cars: number | null;
+        land_m2: number | null;
+        house_m2: number | null;
+        front: string | null;
+        photos: number;
+        from_listing: boolean;
+    };
+    rooms: CardRoom[];
+    progress: { percent: number; done: number; of: number; next: { title: string; hint: string; room_id: number | null } | null };
+    roomKinds: string[];
+    types: CardTypes;
+}
+
+const opts = { preserveScroll: true, preserveState: true } as const;
+
+/** One home's Property Card: the front photo, how much is done, what comes next, and the rooms (Sprint 72.1). */
+export default function PropertyCardShow({ card, rooms, progress, roomKinds, types }: ShowProps) {
+    const frontInput = useRef<HTMLInputElement>(null);
+    const [uploading, setUploading] = useState(false);
+    const [removing, setRemoving] = useState(false);
+    const [renaming, setRenaming] = useState<CardRoom | null>(null);
+    const [newKind, setNewKind] = useState(roomKinds[0] ?? 'Bedroom');
+    const base = `/seller/property-card/${card.id}`;
+    const facts = [
+        card.type_label,
+        card.beds !== null ? `${card.beds} bed` : null,
+        card.baths !== null ? `${card.baths} bath` : null,
+        card.cars !== null ? `${card.cars} car` : null,
+        `${rooms.length} rooms`,
+        `${card.photos} ${card.photos === 1 ? 'photo' : 'photos'}`,
+    ].filter(Boolean);
+
+    const uploadFront = (file: File | undefined) => {
+        if (!file) return;
+        setUploading(true);
+        router.post(`${base}/front`, { photo: file }, { ...opts, forceFormData: true, onFinish: () => setUploading(false) });
+    };
+
+    return (
+        <BackOfficeShell area="seller" title={`Property Card · ${card.short}`}>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+                <Link href="/seller/property-card" className="text-brand-green font-semibold">
+                    ‹ All homes
+                </Link>
+                <span className="text-brand-muted flex items-center gap-1.5">
+                    <Lock className="size-3.5" aria-hidden /> Only you can open this card · saves by itself
+                </span>
+            </div>
+            <FlashStatus />
+
+            <section className="relative h-64 overflow-hidden rounded-2xl sm:h-80" aria-label="Your home">
+                {card.front ? (
+                    <img src={card.front} alt={`The front of ${card.short}`} className="absolute inset-0 h-full w-full object-cover" />
+                ) : (
+                    <div className="bg-brand-mint absolute inset-0 grid place-items-center">
+                        <button
+                            type="button"
+                            onClick={() => frontInput.current?.click()}
+                            className="text-brand-green-dark flex flex-col items-center gap-2 font-semibold"
+                        >
+                            <span className="grid size-14 place-items-center rounded-full bg-white shadow-sm">
+                                <Camera className="size-6" aria-hidden />
+                            </span>
+                            Add a photo of the front
+                        </button>
+                    </div>
+                )}
+                <span className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0)_35%,rgba(10,25,20,.84))]" aria-hidden />
+                <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-[rgba(16,36,31,.72)] px-2.5 py-1 text-xs font-semibold text-white backdrop-blur">
+                    <Lock className="size-3" aria-hidden /> Only you see this
+                </span>
+                <button
+                    type="button"
+                    onClick={() => frontInput.current?.click()}
+                    disabled={uploading}
+                    className="text-brand-ink absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold shadow-sm"
+                >
+                    <Camera className="size-3.5" aria-hidden /> {uploading ? 'Saving…' : card.front ? 'New front photo' : 'Add front photo'}
+                </button>
+                <input
+                    ref={frontInput}
+                    type="file"
+                    accept="image/*"
+                    className="sr-only"
+                    aria-label="Photo of the front"
+                    onChange={(e) => uploadFront(e.target.files?.[0])}
+                />
+                <div className="absolute right-28 bottom-4 left-5 text-white">
+                    <h1 className="font-display text-2xl leading-tight font-bold sm:text-3xl">{card.address}</h1>
+                    <p className="mt-1 text-sm opacity-90">{facts.join(' · ')}</p>
+                </div>
+                <div className="absolute right-4 bottom-4">
+                    <ProgressRing percent={progress.percent} size={84} />
+                </div>
+            </section>
+
+            {progress.next ? (
+                <div className="bg-brand-mint mt-3 flex items-center gap-3 rounded-2xl p-3.5">
+                    <span className="bg-brand-green grid size-9 shrink-0 place-items-center rounded-xl text-white" aria-hidden>
+                        <ArrowRight className="size-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                        <b className="text-brand-green-dark block text-sm">{progress.next.title}</b>
+                        <span className="text-brand-muted text-sm">{progress.next.hint}</span>
+                    </div>
+                    {progress.next.room_id === null && (
+                        <Button
+                            onClick={() => frontInput.current?.click()}
+                            className="bg-brand-green hover:bg-brand-green-dark rounded-full text-white"
+                        >
+                            Add the photo
+                        </Button>
+                    )}
+                </div>
+            ) : (
+                <p className="bg-brand-mint text-brand-green-dark mt-3 rounded-2xl p-3.5 text-sm font-semibold">
+                    Your card is complete. Check it once a year.
+                </p>
+            )}
+
+            <div className="mt-6 mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-lg font-bold">Rooms</h2>
+                <span className="text-brand-muted text-sm">
+                    {progress.done} of {progress.of} done
+                </span>
+            </div>
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" aria-label="Rooms">
+                {rooms.map((r) => (
+                    <li key={r.id}>
+                        <RoomTile
+                            label={r.label}
+                            sub={r.area !== null ? `${r.area} m²` : r.missing.includes('photo') ? 'Add a photo' : 'Add the size'}
+                            photo={r.photo}
+                            done={r.missing.length === 0}
+                            parts={r.missing.length < 3 ? `${3 - r.missing.length} of 3` : undefined}
+                        >
+                            <button
+                                type="button"
+                                onClick={() => setRenaming(r)}
+                                aria-label={`Change or remove ${r.label}`}
+                                className="text-brand-ink absolute right-2 bottom-2 grid size-7 place-items-center rounded-full bg-white/90 shadow-sm"
+                            >
+                                <MoreHorizontal className="size-4" />
+                            </button>
+                        </RoomTile>
+                    </li>
+                ))}
+                <li>
+                    <form
+                        className="border-brand-line flex aspect-[4/3.2] flex-col justify-center gap-2 rounded-xl border-[1.5px] border-dashed bg-white p-3"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            router.post(`${base}/rooms`, { kind: newKind }, opts);
+                        }}
+                    >
+                        <label className="text-brand-muted text-xs font-semibold" htmlFor="new-room">
+                            Add a room
+                        </label>
+                        <select
+                            id="new-room"
+                            value={newKind}
+                            onChange={(e) => setNewKind(e.target.value)}
+                            className="border-brand-line h-9 rounded-lg border bg-white px-2 text-sm"
+                        >
+                            {roomKinds.map((k) => (
+                                <option key={k}>{k}</option>
+                            ))}
+                        </select>
+                        <Button type="submit" variant="outline" className="rounded-full">
+                            <Plus /> Add
+                        </Button>
+                    </form>
+                </li>
+            </ul>
+
+            <HomeDetails card={card} types={types} base={base} />
+
+            <div className="mt-8 text-center">
+                <button
+                    type="button"
+                    onClick={() => setRemoving(true)}
+                    className="text-brand-orange text-sm font-semibold underline-offset-4 hover:underline"
+                >
+                    Take this home away
+                </button>
+            </div>
+
+            <Dialog open={removing} onOpenChange={setRemoving}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Take {card.short} away?</DialogTitle>
+                        <DialogDescription>The card, its rooms and every photo on it are deleted for good. This can't be undone.</DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setRemoving(false)}>
+                            Keep it
+                        </Button>
+                        <Button
+                            className="bg-brand-orange text-white hover:bg-[#a63a0b]"
+                            onClick={() => router.delete(base, { data: { confirm: true } })}
+                        >
+                            Delete the home
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <RoomDialog room={renaming} base={base} onClose={() => setRenaming(null)} />
+        </BackOfficeShell>
+    );
+}
+
+function RoomDialog({ room, base, onClose }: { room: CardRoom | null; base: string; onClose: () => void }) {
+    const [name, setName] = useState('');
+    useEffect(() => setName(room?.name ?? ''), [room]);
+    if (!room) return null;
+    return (
+        <Dialog open onOpenChange={(o) => !o && onClose()}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>{room.label}</DialogTitle>
+                    <DialogDescription>Give it your own name, such as "Kids' room", or remove it.</DialogDescription>
+                </DialogHeader>
+                <label className="text-sm">
+                    <span className="text-brand-muted mb-1 block text-xs font-semibold">Name (optional)</span>
+                    <input
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder={room.kind}
+                        maxLength={60}
+                        className="border-brand-line h-10 w-full rounded-lg border px-3"
+                    />
+                </label>
+                <DialogFooter className="gap-2 sm:justify-between">
+                    <Button
+                        variant="outline"
+                        className="text-brand-orange"
+                        onClick={() => router.delete(`${base}/rooms/${room.id}`, { ...opts, onSuccess: onClose })}
+                    >
+                        Remove the room
+                    </Button>
+                    <Button
+                        className="bg-brand-green hover:bg-brand-green-dark text-white"
+                        onClick={() => router.patch(`${base}/rooms/${room.id}`, { name: name || null }, { ...opts, onSuccess: onClose })}
+                    >
+                        Save
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+/** The home's facts, saved by themselves a moment after each change. */
+function HomeDetails({ card, types, base }: { card: ShowProps['card']; types: CardTypes; base: string }) {
+    const [open, setOpen] = useState(false);
+    const [data, setData] = useState({
+        property_type: card.property_type,
+        beds: card.beds ?? '',
+        baths: card.baths ?? '',
+        cars: card.cars ?? '',
+        land_m2: card.land_m2 ?? '',
+        house_m2: card.house_m2 ?? '',
+    });
+    const [saved, setSaved] = useState(false);
+    const first = useRef(true);
+    useEffect(() => {
+        if (first.current) {
+            first.current = false;
+            return;
+        }
+        const t = setTimeout(() => {
+            const clean = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v === '' ? null : v]));
+            router.patch(base, clean, { ...opts, onSuccess: () => setSaved(true) });
+        }, 700);
+        return () => clearTimeout(t);
+    }, [data, base]);
+    const typeList = card.category === 'commercial' ? types.commercial : types.residential;
+    const num = (key: 'beds' | 'baths' | 'cars' | 'land_m2' | 'house_m2', label: string) => (
+        <label className="text-sm">
+            <span className="text-brand-muted mb-1 block text-xs font-semibold">{label}</span>
+            <input
+                inputMode="decimal"
+                value={data[key]}
+                onChange={(e) => {
+                    setSaved(false);
+                    setData((d) => ({ ...d, [key]: e.target.value.replace(/[^0-9.]/g, '') }));
+                }}
+                className="border-brand-line h-10 w-full rounded-lg border bg-white px-3"
+            />
+        </label>
+    );
+    return (
+        <section className="border-brand-line mt-6 rounded-2xl border bg-white">
+            <button
+                type="button"
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+                className="flex w-full items-center justify-between p-4 text-left font-semibold"
+            >
+                The home{' '}
+                <span className="text-brand-muted flex items-center gap-2 text-xs font-normal">
+                    {saved ? 'Saved' : 'Type, rooms and sizes'} <ChevronDown className={`size-4 transition ${open ? 'rotate-180' : ''}`} />
+                </span>
+            </button>
+            {open && (
+                <div className="grid gap-3 px-4 pb-4 sm:grid-cols-3 lg:grid-cols-6">
+                    <label className="text-sm sm:col-span-3 lg:col-span-1">
+                        <span className="text-brand-muted mb-1 block text-xs font-semibold">Type</span>
+                        <select
+                            value={data.property_type}
+                            onChange={(e) => {
+                                setSaved(false);
+                                setData((d) => ({ ...d, property_type: e.target.value }));
+                            }}
+                            className="border-brand-line h-10 w-full rounded-lg border bg-white px-2"
+                        >
+                            {Object.entries(typeList).map(([k, v]) => (
+                                <option key={k} value={k}>
+                                    {v}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    {num('beds', 'Bedrooms')}
+                    {num('baths', 'Bathrooms')}
+                    {num('cars', 'Car spaces')}
+                    {num('land_m2', 'Land, m²')}
+                    {num('house_m2', 'House, m²')}
+                </div>
+            )}
+        </section>
+    );
+}

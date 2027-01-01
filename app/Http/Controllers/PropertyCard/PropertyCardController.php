@@ -1,0 +1,259 @@
+<?php
+
+namespace App\Http\Controllers\PropertyCard;
+
+use App\Domain\Listing\Models\Listing;
+use App\Domain\PropertyCard\CardChoices;
+use App\Domain\PropertyCard\CardFiles;
+use App\Domain\PropertyCard\Models\PropertyCard;
+use App\Domain\PropertyCard\Models\PropertyCardFile;
+use App\Domain\PropertyCard\Models\PropertyCardRoom;
+use App\Domain\PropertyCard\PropertyCards;
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\Response;
+
+/** The seller's Property Cards (Sprint 72.1). Only the owner opens a card or a file; everyone else gets 404. */
+class PropertyCardController extends Controller
+{
+    public function __construct(private readonly PropertyCards $cards, private readonly CardFiles $files) {}
+
+    public static function routes(): void
+    {
+        $id = '[0-9a-z]{26}';
+        Route::get('property-card', [self::class, 'index'])->name('property-card.index');
+        Route::post('property-card', [self::class, 'store'])->middleware('throttle:20,1')->name('property-card.store');
+    }
+
+    /** One card's pages: outside the seller gate, so everyone but the owner gets 404. */
+    public static function cardRoutes(): void
+    {
+        $id = '[0-9a-z]{26}';
+        Route::get('property-card/{card}', [self::class, 'show'])->where('card', $id)->name('property-card.show');
+        Route::patch('property-card/{card}', [self::class, 'update'])->where('card', $id)->middleware('throttle:120,1')->name('property-card.update');
+        Route::delete('property-card/{card}', [self::class, 'destroy'])->where('card', $id)->name('property-card.destroy');
+        Route::post('property-card/{card}/front', [self::class, 'front'])->where('card', $id)->middleware('throttle:30,1')->name('property-card.front');
+        Route::get('property-card/{card}/files/{file}/{size}', [self::class, 'file'])->where(['card' => $id, 'file' => $id, 'size' => 'large|thumb'])->name('property-card.file');
+        Route::post('property-card/{card}/rooms', [self::class, 'addRoom'])->where('card', $id)->middleware('throttle:60,1')->name('property-card.rooms.store');
+        Route::patch('property-card/{card}/rooms/{room}', [self::class, 'renameRoom'])->where('card', $id)->whereNumber('room')->middleware('throttle:120,1')->name('property-card.rooms.update');
+        Route::delete('property-card/{card}/rooms/{room}', [self::class, 'removeRoom'])->where('card', $id)->whereNumber('room')->name('property-card.rooms.destroy');
+        Route::post('property-card/{card}/rooms/order', [self::class, 'orderRooms'])->where('card', $id)->middleware('throttle:60,1')->name('property-card.rooms.order');
+    }
+
+    public function index(Request $request): \Inertia\Response
+    {
+        $user = $this->owner($request);
+        $cards = PropertyCard::query()->where('owner_id', $user->id)->latest()->get();
+        $used = $cards->pluck('listing_id')->filter()->all();
+        $listings = Listing::acrossAgencies()->where('seller_id', $user->id)->whereNotIn('id', $used)->latest()->get()
+            ->map(fn (Listing $l) => ['id' => $l->id, 'address' => trim(($l->unit_number ? $l->unit_number.'/' : '').$l->street_number.' '.$l->street_name).', '.$l->suburb_name])->values();
+
+        return Inertia::render('areas/seller/property-card/index', [
+            'cards' => $cards->map(fn (PropertyCard $c) => [
+                'id' => $c->id,
+                'address' => $c->shortAddress(),
+                'front' => $c->front_file_id !== null ? $this->fileUrl($c, $c->front_file_id, 'thumb') : null,
+                'rooms' => $c->rooms()->count(),
+                'percent' => $this->cards->progress($c)['percent'],
+            ])->values(),
+            'listings' => $listings,
+            'types' => ['residential' => CardChoices::HOME_TYPES, 'commercial' => CardChoices::COMMERCIAL_TYPES],
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $user = $this->owner($request);
+        if ($request->filled('listing_id')) {
+            $listing = Listing::acrossAgencies()->where('seller_id', $user->id)->whereKey((string) $request->input('listing_id'))->first();
+            abort_if($listing === null, 404);
+            $card = PropertyCard::query()->where('owner_id', $user->id)->where('listing_id', $listing->id)->first() ?? $this->cards->fromListing($user, $listing);
+        } else {
+            $card = $this->cards->start($user, $this->details($request, true));
+        }
+
+        return redirect()->route('seller.property-card.show', $card->id)->with('status', 'Your Property Card. Only you can open it.');
+    }
+
+    public function show(Request $request, string $card): \Inertia\Response
+    {
+        $card = PropertyCards::ownedBy($this->owner($request), $card);
+        $rooms = $card->rooms()->with('photos')->get();
+        $progress = $this->cards->progress($card);
+
+        return Inertia::render('areas/seller/property-card/show', [
+            'card' => [
+                'id' => $card->id,
+                'address' => $card->address(),
+                'short' => $card->shortAddress(),
+                'category' => $card->category,
+                'property_type' => $card->property_type,
+                'type_label' => CardChoices::typeLabel($card->category, $card->property_type),
+                'unit_number' => $card->unit_number, 'street_number' => $card->street_number, 'street_name' => $card->street_name,
+                'suburb' => $card->suburb, 'state' => $card->state, 'postcode' => $card->postcode,
+                'beds' => $card->beds, 'baths' => $card->baths, 'cars' => $card->cars, 'land_m2' => $card->land_m2, 'house_m2' => $card->house_m2,
+                'front' => $card->front_file_id !== null ? $this->fileUrl($card, $card->front_file_id, 'large') : null,
+                'photos' => $rooms->sum(fn (PropertyCardRoom $r) => $r->photos->count()) + ($card->front_file_id !== null ? 1 : 0),
+                'from_listing' => $card->listing_id !== null,
+            ],
+            'rooms' => $rooms->map(fn (PropertyCardRoom $r) => [
+                'id' => $r->id,
+                'kind' => $r->kind,
+                'name' => $r->name,
+                'label' => $r->label(),
+                'area' => $r->area(),
+                'photo' => $r->photos->first() !== null ? $this->fileUrl($card, $r->photos->first()->id, 'thumb') : null,
+                'missing' => PropertyCards::missing($r, $r->photos->count()),
+            ])->values(),
+            'progress' => $progress,
+            'roomKinds' => CardChoices::rooms($card->category),
+            'types' => ['residential' => CardChoices::HOME_TYPES, 'commercial' => CardChoices::COMMERCIAL_TYPES],
+        ]);
+    }
+
+    public function update(Request $request, string $card): RedirectResponse
+    {
+        $card = PropertyCards::ownedBy($this->owner($request), $card);
+        $card->update($this->details($request, false, $card->category));
+
+        return back();
+    }
+
+    public function destroy(Request $request, string $card): RedirectResponse
+    {
+        $user = $this->owner($request);
+        $card = PropertyCards::ownedBy($user, $card);
+        $request->validate(['confirm' => ['required', 'accepted']]);
+        $this->cards->remove($card, $user);
+
+        return redirect()->route('seller.property-card.index')->with('status', 'The home and every photo on its card are deleted.');
+    }
+
+    public function front(Request $request, string $card): RedirectResponse
+    {
+        $card = PropertyCards::ownedBy($this->owner($request), $card);
+        $request->validate(['photo' => ['required', 'file', 'image', 'max:20480']]);
+        try {
+            $file = $this->files->storePhoto($card, (string) file_get_contents($request->file('photo')->getRealPath()), 'front');
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['photo' => $e->getMessage()]);
+        }
+        $old = $card->front_file_id !== null ? PropertyCardFile::query()->find($card->front_file_id) : null;
+        $card->update(['front_file_id' => $file->id]);
+        if ($old !== null) {
+            $this->files->delete($old);
+        }
+
+        return back()->with('status', 'Saved');
+    }
+
+    public function file(Request $request, string $card, string $file, string $size): Response
+    {
+        $card = PropertyCards::ownedBy($this->owner($request), $card);
+        $row = PropertyCardFile::query()->whereKey($file)->where('property_card_id', $card->id)->first();
+        abort_if($row === null, 404);
+
+        return response($this->files->read($row, $size), 200, [
+            'Content-Type' => 'image/jpeg',
+            'Cache-Control' => 'private, max-age=3600',
+            'X-Robots-Tag' => 'noindex, nofollow',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function addRoom(Request $request, string $card): RedirectResponse
+    {
+        $card = PropertyCards::ownedBy($this->owner($request), $card);
+        $data = $request->validate([
+            'kind' => ['required', Rule::in(CardChoices::rooms($card->category))],
+            'name' => ['nullable', 'string', 'max:60'],
+        ]);
+        abort_if($card->rooms()->count() >= 60, 422, 'A card holds 60 rooms at most.');
+        PropertyCardRoom::query()->create([...$data, 'property_card_id' => $card->id, 'position' => (int) $card->rooms()->max('position') + 1]);
+
+        return back()->with('status', 'Room added');
+    }
+
+    public function renameRoom(Request $request, string $card, int $room): RedirectResponse
+    {
+        $room = $this->room($request, $card, $room);
+        $room->update($request->validate(['name' => ['nullable', 'string', 'max:60']]));
+
+        return back();
+    }
+
+    public function removeRoom(Request $request, string $card, int $room): RedirectResponse
+    {
+        $room = $this->room($request, $card, $room);
+        foreach (PropertyCardFile::query()->where('property_card_room_id', $room->id)->get() as $file) {
+            $this->files->delete($file);
+        }
+        $room->delete();
+
+        return back()->with('status', 'Room removed');
+    }
+
+    public function orderRooms(Request $request, string $card): RedirectResponse
+    {
+        $card = PropertyCards::ownedBy($this->owner($request), $card);
+        $ids = $request->validate(['rooms' => ['required', 'array', 'max:60'], 'rooms.*' => ['integer']])['rooms'];
+        foreach (array_values($ids) as $i => $id) {
+            PropertyCardRoom::query()->where('property_card_id', $card->id)->whereKey($id)->update(['position' => $i]);
+        }
+
+        return back();
+    }
+
+    private function room(Request $request, string $card, int $room): PropertyCardRoom
+    {
+        $card = PropertyCards::ownedBy($this->owner($request), $card);
+        $row = PropertyCardRoom::query()->where('property_card_id', $card->id)->whereKey($room)->first();
+        abort_if($row === null, 404);
+
+        return $row;
+    }
+
+    /** @return array<string, mixed> */
+    private function details(Request $request, bool $new, ?string $category = null): array
+    {
+        $req = $new ? 'required' : 'sometimes';
+        $category ??= (string) $request->input('category', 'residential') === 'commercial' ? 'commercial' : 'residential';
+
+        return $request->validate([
+            'category' => $new ? ['required', Rule::in(['residential', 'commercial'])] : ['prohibited'],
+            'property_type' => [$req, Rule::in(array_keys(CardChoices::types($category)))],
+            'unit_number' => ['nullable', 'string', 'max:20'],
+            'street_number' => ['nullable', 'string', 'max:20'],
+            'street_name' => [$req, 'string', 'max:120'],
+            'suburb' => [$req, 'string', 'max:80'],
+            'state' => [$req, Rule::in(['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'])],
+            'postcode' => [$req, 'regex:/^\d{4}$/'],
+            'beds' => ['nullable', 'integer', 'min:0', 'max:20'],
+            'baths' => ['nullable', 'integer', 'min:0', 'max:20'],
+            'cars' => ['nullable', 'integer', 'min:0', 'max:20'],
+            'land_m2' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
+            'house_m2' => ['nullable', 'numeric', 'min:0', 'max:99999'],
+        ], ['postcode.regex' => 'A postcode has four digits.']);
+    }
+
+    private function owner(Request $request): User
+    {
+        abort_unless(PropertyCards::on(), 404);
+        $user = $request->user();
+        abort_unless($user instanceof User, 404);
+
+        return $user;
+    }
+
+    private function fileUrl(PropertyCard $card, string $file, string $size): string
+    {
+        return route('seller.property-card.file', ['card' => $card->id, 'file' => $file, 'size' => $size]);
+    }
+}

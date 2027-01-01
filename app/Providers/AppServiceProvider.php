@@ -45,6 +45,7 @@ use App\Domain\Marketplace\HelpWork;
 use App\Domain\Messaging\Mail\BrevoTransport;
 use App\Domain\Network\Stripe\NetworkStripeEvents;
 use App\Domain\Partners\PartnerStripeEvents;
+use App\Domain\PropertyCard\PropertyCards;
 use App\Domain\Seller\Checkout\ApplyPaidPackage;
 use App\Domain\Seller\Credits\PackageCredits;
 use App\Domain\Seller\Portals\PortalExtras;
@@ -283,6 +284,7 @@ class AppServiceProvider extends ServiceProvider
     private function registerSecurityAudit(): void
     {
         Event::listen(OrderPaid::class, ApplyPaidPackage::class);
+        User::deleting(fn (User $user) => app(PropertyCards::class)->forgetOwner($user)); // Sprint 72.1: a closed account takes every card file with it
         Event::listen(OrderPaid::class, fn (OrderPaid $event) => app(HelpWork::class)->orderPaid($event->order));
         Event::listen(OrderPaid::class, fn (OrderPaid $event) => app(ContractBundles::class)->orderPaid($event->order)); // Sprint 17.1
         Event::listen(OrderPaid::class, fn (OrderPaid $event) => app(PackageCredits::class)->paid($event->order)); // Sprint 30.3

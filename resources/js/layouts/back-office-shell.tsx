@@ -138,7 +138,7 @@ function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: strin
             if (top < nav.scrollTop || top + current.offsetHeight > nav.scrollTop + nav.clientHeight) current.scrollIntoView({ block: 'nearest' });
         }
     }, [area, path]);
-    const { auth, currentAgency, areas } = usePage<SharedData>().props;
+    const { auth, currentAgency, areas, features } = usePage<SharedData>().props;
     const superAdmin = auth.isSuperAdmin === true;
     const toolsOff: string[] = Array.isArray(auth.toolsOff) ? auth.toolsOff : [];
     // Which menu item is lit (retest 31 Dec 2026): the closest match among the items this person can see.
@@ -146,7 +146,8 @@ function SidebarContent({ area, path, onNavigate }: { area: AreaKey; path: strin
         (!item.superAdminOnly || superAdmin) &&
         (!item.tool || !toolsOff.includes(item.tool)) &&
         (!item.roles || (area === 'agency' && item.roles.includes(String(currentAgency?.role ?? '')))) &&
-        !(item.teamOnly && currentAgency?.solo === true);
+        !(item.teamOnly && currentAgency?.solo === true) &&
+        (!item.feature || features?.[item.feature] === true);
     const lit = currentHref(
         navigation[area].flatMap((g) => g.items.filter(shown)),
         path,

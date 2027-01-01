@@ -186,6 +186,7 @@ final class FeatureCatalogue
         '0' => 'Foundations, architecture and the design system.',
         '0.2' => 'Architecture.', '0.3' => 'Data model.', '0.4' => 'Design system.', '0.5' => 'Event backbone.',
         '1' => 'The first public site, since replaced.',
+        '72' => 'Property Card: off on the real site until Wes approves it (on in the demo for testing); the website gets it then.',
         '6' => 'Enquiries and inspections, shown under sprint 7.',
         '8' => 'Compliance and settlement, part of the sale flow under sprint 17.',
         '12' => 'Covered by brand kits and campaigns.',

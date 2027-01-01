@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Domain\PropertyCard\Models;
+
+use App\Domain\Listing\Models\Listing;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * The owner's own record of their home (Sprint 72.1). Only the owner opens it: staff and HQ get "not found".
+ *
+ * @property string $id
+ * @property int $owner_id
+ * @property int|null $listing_id
+ * @property string $category
+ * @property string $property_type
+ * @property string|null $unit_number
+ * @property string|null $street_number
+ * @property string $street_name
+ * @property string $suburb
+ * @property string $state
+ * @property string $postcode
+ * @property int|null $beds
+ * @property int|null $baths
+ * @property int|null $cars
+ * @property float|null $land_m2
+ * @property float|null $house_m2
+ * @property string|null $front_file_id
+ */
+class PropertyCard extends Model
+{
+    use HasUlids;
+
+    protected $fillable = ['owner_id', 'listing_id', 'category', 'property_type', 'unit_number', 'street_number', 'street_name',
+        'suburb', 'state', 'postcode', 'beds', 'baths', 'cars', 'land_m2', 'house_m2', 'front_file_id'];
+
+    protected function casts(): array
+    {
+        return ['beds' => 'integer', 'baths' => 'integer', 'cars' => 'integer', 'land_m2' => 'float', 'house_m2' => 'float'];
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    /** @return BelongsTo<Listing, $this> */
+    public function listing(): BelongsTo
+    {
+        return $this->belongsTo(Listing::class)->withoutGlobalScopes();
+    }
+
+    /** @return HasMany<PropertyCardRoom, $this> */
+    public function rooms(): HasMany
+    {
+        return $this->hasMany(PropertyCardRoom::class)->orderBy('position')->orderBy('id');
+    }
+
+    /** @return HasMany<PropertyCardFile, $this> */
+    public function files(): HasMany
+    {
+        return $this->hasMany(PropertyCardFile::class);
+    }
+
+    /** "5/12 Example Street, Lara VIC 3212". */
+    public function address(): string
+    {
+        $street = trim(($this->unit_number !== null && $this->unit_number !== '' ? $this->unit_number.'/' : '').($this->street_number ?? '').' '.$this->street_name);
+
+        return $street.', '.$this->suburb.' '.$this->state.' '.$this->postcode;
+    }
+
+    /** "21 Jacaranda Avenue, Bayview". */
+    public function shortAddress(): string
+    {
+        return trim(explode(',', $this->address())[0]).', '.$this->suburb;
+    }
+}
