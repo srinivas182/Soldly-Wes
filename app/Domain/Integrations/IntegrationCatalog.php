@@ -127,6 +127,7 @@ final class IntegrationCatalog
                     'Buy an Australian mobile number (Phone Numbers › Buy a number, country Australia, SMS capable). Australia needs a regulatory bundle with the business\'s details first.',
                     'On the console\'s home page copy the Account SID and Auth Token and paste them below with the number in +61 format.',
                     'For WhatsApp, register the same number as a WhatsApp sender in Messaging › Senders and add it below.',
+                    'For private numbers (one per private seller\'s listing): open Phone Numbers › Regulatory Compliance › Bundles, copy the approved Australian mobile bundle (BU…) and its address (AD…), and paste both below. Test checks that Twilio has approved them.',
                 ],
                 'tips' => [
                     Brand::name().' uses Twilio\'s Australian region (Sydney) for messages.',
@@ -138,6 +139,9 @@ final class IntegrationCatalog
                     ['name' => 'auth_token', 'label' => 'Auth token', 'config' => 'messaging.twilio.auth_token', 'secret' => true],
                     ['name' => 'sms_from', 'label' => 'SMS number', 'config' => 'messaging.twilio.sms_from', 'help' => 'For example +61480000000.'],
                     ['name' => 'whatsapp_from', 'label' => 'WhatsApp number (optional)', 'config' => 'messaging.twilio.whatsapp_from'],
+                    // Sprint 71.13: private numbers need Twilio's Australian bundle; set here instead of the server file
+                    ['name' => 'bundle_sid', 'label' => 'Australian regulatory bundle (for private numbers)', 'config' => 'messaging.voice.bundle_sid', 'help' => 'Starts with BU.'],
+                    ['name' => 'address_sid', 'label' => 'Bundle address (for private numbers)', 'config' => 'messaging.voice.address_sid', 'help' => 'Starts with AD.'],
                 ],
                 'required' => ['*' => ['account_sid', 'auth_token', 'sms_from']],
                 'switch' => null,

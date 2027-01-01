@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Domain\Ai\AiClients;
 use App\Domain\Ai\AnthropicClient;
 use App\Domain\Ai\BedrockClient;
+use App\Domain\Demo\Demo;
 use App\Domain\Integrations\IntegrationSettings;
 use App\Domain\Integrations\Models\IntegrationSetting;
 use App\Domain\Shared\Audit\AuditLog;
@@ -173,6 +174,33 @@ class IntegrationsTest extends TestCase
 
         $this->confirmed()->put('/admin/integrations/address', ['driver' => 'addressfinder', 'addressfinder_key' => 'AFKEY', 'addressfinder_secret' => 'AFSECRET-123456']);
         $this->confirmed()->post('/admin/integrations/address/test')->assertSessionHas('status', fn ($s) => str_contains((string) $s, '1 George Street, SYDNEY NSW 2000'));
+    }
+
+    /** Sprint 71.13: the Australian bundle for private numbers is set and checked on this page, not in the server file. */
+    public function test_the_australian_bundle_is_saved_here_and_checked(): void
+    {
+        Http::fake([
+            'api.twilio.com/2010-04-01/Accounts/AC123.json' => Http::response(['status' => 'active', 'type' => 'Full']),
+            'numbers.twilio.com/v2/RegulatoryCompliance/Bundles/BU1' => Http::sequence()->push(['status' => 'pending-review'])->push(['status' => 'twilio-approved']),
+            'api.twilio.com/2010-04-01/Accounts/AC123/Addresses/AD1.json' => Http::response(['sid' => 'AD1']),
+        ]);
+        $this->confirmed()->put('/admin/integrations/sms', ['account_sid' => 'AC123', 'auth_token' => 'token-0000000000', 'sms_from' => '+61480000000', 'bundle_sid' => 'BU1', 'address_sid' => 'AD1']);
+        $this->assertSame('BU1', config('messaging.voice.bundle_sid'));
+        $this->assertSame('AD1', config('messaging.voice.address_sid'));
+
+        $this->confirmed()->post('/admin/integrations/sms/test')->assertSessionHas('status', fn ($s) => str_contains((string) $s, '"pending-review"'));
+        $this->confirmed()->post('/admin/integrations/sms/test')->assertSessionHas('status', fn ($s) => str_contains((string) $s, 'bundle and address are approved'));
+    }
+
+    /** Sprint 71.13: in demo mode, reading the real Twilio account is allowed; sending stays captured. */
+    public function test_demo_mode_reads_twilio_but_never_sends(): void
+    {
+        config(['messaging.twilio.account_sid' => 'AC123']);
+        $this->assertTrue(Demo::mayReach('GET', 'api.twilio.com'));
+        $this->assertTrue(Demo::mayReach('GET', 'numbers.twilio.com'));
+        $this->assertFalse(Demo::mayReach('POST', 'api.twilio.com'));
+        config(['messaging.twilio.account_sid' => 'ACdemo00000000000000000000000000']);
+        $this->assertFalse(Demo::mayReach('GET', 'api.twilio.com'));
     }
 
     public function test_stripe_webhook_secrets_are_a_list_and_the_test_reads_the_account(): void

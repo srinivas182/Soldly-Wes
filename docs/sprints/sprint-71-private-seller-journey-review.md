@@ -258,6 +258,14 @@ portal reads "Being set up" in amber, and the message says the team is connectin
 anything. Problems the seller can fix (photos, headline, price) still read "Needs a fix". Agencies keep "Needs a fix",
 since they connect their own portals. Test: PrivatePortalWaitingTest.
 
+## 71.13 Twilio's Australian bundle on HQ > Integrations (Srini, 1 Jan)
+
+The bundle (BU…) and address (AD…) that private numbers need were server settings only. They are now two fields on
+HQ > Integrations > Text messages, saved encrypted like the rest, with a step explaining where to find them in Twilio.
+Test reads the account and checks Twilio has approved the bundle and that the address exists, and says which is wrong.
+In demo mode these read-only checks now reach Twilio (GET only, and only with a real account SID); texts, calls and
+buying numbers stay in Messages sent until go-live. Tests: IntegrationsTest (+2).
+
 ## 10. Logins for Wes
 
 **We do (71.7).** A one-page PDF with Wes's private seller and buyer sign-ins on the demo site, what to try in each,

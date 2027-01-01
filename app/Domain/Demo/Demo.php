@@ -59,6 +59,9 @@ class Demo
         if ($host === 'api.brevo.com' && config('soldly.demo.real_email')) {
             return true; // Sprint 53.1: real emails while testing
         }
+        if (strtoupper($method) === 'GET' && in_array($host, ['api.twilio.com', 'numbers.twilio.com'], true) && ! str_starts_with((string) config('messaging.twilio.account_sid'), 'ACdemo')) {
+            return true; // Sprint 71.13: reading the real account (HQ's Test button) is safe; sending and buying stay captured
+        }
         if ($host === 'api.stripe.com') {
             return str_starts_with((string) config('services.stripe.secret'), 'sk_test_'); // Stripe's own test mode is safe
         }
