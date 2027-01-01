@@ -94,6 +94,11 @@ export default function Privacy({ legal, contact, processing }: Props) {
                     inspections and offers you've made with that agency. It never sends anything or decides anything itself: the agent reads it,
                     changes it if needed, and decides.
                 </li>
+                <li>
+                    <strong>Reading an appliance label</strong> on your Property Card: only when you press the button, and only after you have covered
+                    the serial number with a black bar on your own device. AI reads the brand and model from that covered picture; the picture is not
+                    kept, and AI never sees your serial number.
+                </li>
             </ul>
             <p>
                 {ai ? `The AI is provided by ${ai.name} and runs ${ai.where}. ` : 'The AI features are switched off at the moment. '}
@@ -149,8 +154,9 @@ export default function Privacy({ legal, contact, processing }: Props) {
             <ul>
                 {ai && (
                     <li>
-                        <strong>AI features</strong> (listing writing, listing checks, translations, the agent copilot and Ask SoldSolo): {ai.name},{' '}
-                        {ai.where}. Only what the feature needs is sent, such as the listing or the messages it is helping with.
+                        <strong>AI features</strong> (listing writing, listing checks, translations, the agent copilot, Ask SoldSolo and reading an
+                        appliance label): {ai.name}, {ai.where}. Only what the feature needs is sent, such as the listing or the messages it is
+                        helping with.
                     </li>
                 )}
                 {voice.length > 0 && (

@@ -199,3 +199,10 @@ re-encoded; both encrypted), stays with the home; a numbered pin on the room's p
 the pin goes when the photo goes). Removing a room keeps its appliances. The home: features in the listing's own groups
 and keys (commercial features only for a commercial place), hot water, power (solar panels, home battery, mains or
 bottled gas, car charger) and plan (keep, sell, lease). Tests: ThingTest (7), room.test.tsx.
+
+**72.4, 1 Jan 2027.** Read a label: a photo of the label, a black bar dragged (or moved with the arrow keys) over the
+serial number and burned into the picture on the owner's device, one press. The server checks a solid black bar is in
+the picture and refuses it otherwise, re-encodes it (no place or camera), sends only that picture to the Claude API
+(checker model), keeps nothing, and throws away any answer with nine or more digits in a row. Free; 10 a minute, 40 a
+day per owner; "I'll type it" always there; a kind message when AI is off. The result opens the appliance form with
+"Check the words, then add the price". Privacy page updated. Tests: LabelTest (5), label-reader.test.tsx.
