@@ -12,6 +12,8 @@ use App\Domain\PropertyCard\CardFiles;
 use App\Domain\PropertyCard\CardHelpers;
 use App\Domain\PropertyCard\CardPdf;
 use App\Domain\PropertyCard\CardToListing;
+use App\Domain\PropertyCard\CardToSre;
+use App\Domain\PropertyCard\Jobs\SendCardToSre;
 use App\Domain\PropertyCard\Models\PropertyCard;
 use App\Domain\PropertyCard\Models\PropertyCardFile;
 use App\Domain\PropertyCard\Models\PropertyCardLink;
@@ -75,6 +77,7 @@ class PropertyCardController extends Controller
         Route::post('property-card/{card}/label', [LabelController::class, 'read'])->where('card', $id)->middleware('throttle:10,1')->name('property-card.label'); // Sprint 72.4
         // Sprint 72.8: the agent sends the card they started; the owner changes or removes "Your agent".
         Route::post('property-card/{card}/send', [self::class, 'send'])->where('card', $id)->middleware('throttle:10,1')->name('property-card.send');
+        Route::post('property-card/{card}/sre', [self::class, 'sre'])->where('card', $id)->middleware('throttle:5,1')->name('property-card.sre'); // Sprint 72.9
         Route::put('property-card/{card}/agent', [self::class, 'agent'])->where('card', $id)->middleware('throttle:10,1')->name('property-card.agent');
         Route::post('property-card/{card}/rooms/{room}/copy', [RoomController::class, 'copy'])->where('card', $id)->whereNumber('room')->middleware('throttle:30,1')->name('property-card.rooms.copy');
     }
@@ -174,6 +177,12 @@ class PropertyCardController extends Controller
                 'back' => $card->pipeline_deal_id !== null ? (app(AreaResolver::class)->canUse($user, Area::Agent) ? '/agent' : '/agency').'/pipeline/'.$card->pipeline_deal_id : null,
             ] : null,
             'yourAgent' => ! $held && $card->agent_id !== null ? ['name' => $card->agent?->name, 'agency' => $card->agency_id !== null ? Agency::query()->whereKey($card->agency_id)->value('name') : null] : null,
+            // Sprint 72.9: "Keep my card on SRE too", only with the switch on
+            'sre' => ! $held && CardToSre::on() && CardToSre::takes($card) ? [
+                'status' => $card->sre_status, 'problem' => $card->sre_problem, 'link' => CardToSre::link($card),
+                'ends' => $card->sre_link_ends_at?->timezone('Australia/Sydney')->format('j F Y'), 'sent_photos' => $card->sre_photos,
+                'photos' => count(app(CardToSre::class)->photos($card)), 'max' => CardToSre::MAX_PHOTOS, 'agreement' => CardToSre::AGREEMENT,
+            ] : null,
             'drafts' => $held ? [] : CardToListing::drafts($user)->map(fn (Listing $l) => ['id' => $l->public_id, 'address' => $l->displayAddress()])->values(),
             'cardPhotos' => PropertyCardFile::query()->where('property_card_id', $card->id)->whereIn('kind', ['front', 'photo'])->whereNull('added_by_link_id')->orderBy('created_at')->limit(60)->get()
                 ->map(fn (PropertyCardFile $f) => ['id' => $f->id, 'thumb' => $this->fileUrl($card, $f->id, 'thumb')])->values(),
@@ -249,6 +258,19 @@ class PropertyCardController extends Controller
         $agents->send($card, $user, $data['email'] ?? null);
 
         return back()->with('status', 'Sent to '.$card->invite_email.'. It becomes theirs when they say yes, and then you can no longer open it.');
+    }
+
+    /** Sprint 72.9: with the owner's yes (its time kept), the card and its photos go to SRE in the background. */
+    public function sre(Request $request, string $card): RedirectResponse
+    {
+        $card = PropertyCards::ownerOnly($this->owner($request), $card);
+        abort_unless(CardToSre::on() && CardToSre::takes($card), 404);
+        $request->validate(['agree' => ['accepted']], ['agree.accepted' => 'Tick the box to say yes first.']);
+        abort_if($card->sre_status === 'sending', 409, 'It is being sent already.');
+        $card->forceFill(['sre_agreed_at' => now(), 'sre_status' => 'sending', 'sre_problem' => null])->save();
+        SendCardToSre::dispatch($card->id);
+
+        return back()->with('status', 'Sending your card and photos to Social Real Estate. The link shows here when the last photo is in.');
     }
 
     /** Sprint 72.8: the owner says whether it is their home. */

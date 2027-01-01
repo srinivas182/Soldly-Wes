@@ -140,7 +140,9 @@ export default function Privacy({ legal, contact, processing }: Props) {
                     {sre.legalName ? ` (run by ${sre.legalName}${sre.abn ? `, ABN ${sre.abn}` : ''})` : ''}, a separate business; we are its marketing
                     and listing partner. We share the listing details and photos, and the listing agent's public profile, when the agency's or
                     seller's package sends the listing there. Buyers' enquiries made on socialrealestate.ai come back to the agency or seller through
-                    SoldSolo.
+                    SoldSolo. If you press "Keep my card on SRE too" and say yes, your Property Card goes there as well: the home, its rooms and your
+                    notes, photos, appliances with prices and serial numbers, and your email, so you can open it with your own sign-in. Receipts and
+                    label photos are never sent.
                 </li>
                 <li>Buyers see listing details sellers choose to publish; sellers never see buyers' details unless the buyer contacts them.</li>
                 <li>Service providers who help us run SoldSolo (hosting, email, SMS, payments, bot protection), under contract.</li>

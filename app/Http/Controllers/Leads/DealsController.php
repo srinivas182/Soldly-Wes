@@ -9,6 +9,7 @@ use App\Domain\Agent\Models\Task;
 use App\Domain\Authorities\Models\ListingAuthority;
 use App\Domain\Contact\Models\Contact;
 use App\Domain\Copilot\Transcribe\Transcriber;
+use App\Domain\Geo\Models\Suburb;
 use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Inbox\Models\Message;
 use App\Domain\Leads\Models\Appraisal;
@@ -566,7 +567,7 @@ class DealsController extends Controller
             return null;
         }
         $card = PropertyCard::query()->where('pipeline_deal_id', $deal->id)->latest()->first();
-        $suburb = $deal->suburb;
+        $suburb = $deal->suburb ?? $this->suburbFromAddress($deal->address);
         $start = ['name' => $deal->name, 'email' => $deal->email, 'address' => $deal->address, 'suburb' => $suburb?->name, 'state' => $suburb?->state, 'postcode' => $suburb?->postcode,
             'commercial' => in_array($deal->property_type, ['commercial', 'office', 'retail', 'industrial'], true)];
         if ($card === null) {
@@ -576,6 +577,18 @@ class DealsController extends Controller
         return ['card' => $card->heldByAgent()
             ? ['id' => $card->id, 'state' => $card->sent_at !== null ? 'sent' : 'started', 'sent' => $card->sent_at?->timezone('Australia/Sydney')->format('j M')]
             : ['id' => null, 'state' => 'taken', 'sent' => null], 'start' => $start, 'types' => ['residential' => CardChoices::HOME_TYPES, 'commercial' => CardChoices::COMMERCIAL_TYPES]];
+    }
+
+    /** "12 Wren Street, Hillcrest" with no suburb picked: the suburb after the comma, when its name matches just one. */
+    private function suburbFromAddress(string $address): ?Suburb
+    {
+        $part = trim((string) preg_replace('/\s+(NSW|VIC|QLD|WA|SA|TAS|ACT|NT)\b.*$/i', '', trim((string) (explode(',', $address, 2)[1] ?? ''))));
+        if ($part === '') {
+            return null;
+        }
+        $found = Suburb::query()->whereRaw('lower(name) = ?', [mb_strtolower($part)])->limit(2)->get();
+
+        return $found->count() === 1 ? $found->first() : null;
     }
 
     protected function deal(Request $request, int $id): PipelineDeal

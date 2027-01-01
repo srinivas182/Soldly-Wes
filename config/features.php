@@ -37,4 +37,9 @@ return [
         // Off on the real site until Wes approves; on in the demo so the team can test it.
         'enabled' => (bool) env('FEATURE_PROPERTY_CARD', env('SOLDLY_DEMO', false)),
     ],
+    'property_card_sre' => [
+        'description' => 'Property Card: "Keep my card on SRE too" (Sprint 72.9)',
+        // Off everywhere, the demo too, until SRE's door is open and Wes says yes.
+        'enabled' => (bool) env('FEATURE_PROPERTY_CARD_SRE', false),
+    ],
 ];

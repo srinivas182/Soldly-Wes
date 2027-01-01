@@ -127,6 +127,13 @@ class AgentCardTest extends TestCase
         $this->get("/agent/pipeline/{$this->deal->id}")->assertInertia(fn (AssertableInertia $p) => $p->where('propertyCard.card.state', 'taken')->where('propertyCard.card.id', null));
     }
 
+    public function test_a_prospect_without_a_suburb_gets_it_from_the_address(): void
+    {
+        $this->deal->forceFill(['suburb_id' => null, 'address' => '12 Gull Street, Seaview'])->save();
+        $this->get("/agent/pipeline/{$this->deal->id}")->assertInertia(fn (AssertableInertia $p) => $p
+            ->where('propertyCard.start.suburb', 'Seaview')->where('propertyCard.start.state', 'QLD')->where('propertyCard.start.postcode', '4561'));
+    }
+
     public function test_no_deletes_it_with_its_photos_and_nobody_else_can_answer(): void
     {
         $card = PropertyCard::query()->find(basename((string) $this->start()->headers->get('Location')));

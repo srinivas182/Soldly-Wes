@@ -23,6 +23,14 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $owner_said_yes_at
  * @property Carbon|null $sent_at
  * @property Carbon|null $claimed_at
+ * @property Carbon|null $sre_agreed_at Sprint 72.9
+ * @property string|null $sre_status sending, sent or failed
+ * @property string|null $sre_problem closed or refused
+ * @property int|null $sre_card_id
+ * @property string|null $sre_link encrypted
+ * @property Carbon|null $sre_link_ends_at
+ * @property int|null $sre_photos
+ * @property Carbon|null $sre_sent_at
  * @property int|null $listing_id
  * @property string $category
  * @property string $property_type
@@ -56,7 +64,8 @@ class PropertyCard extends Model
     {
         return ['beds' => 'integer', 'baths' => 'integer', 'cars' => 'integer', 'land_m2' => 'float', 'house_m2' => 'float',
             'features' => 'array', 'power' => 'array', 'check_told_at' => 'datetime',
-            'owner_said_yes_at' => 'datetime', 'sent_at' => 'datetime', 'claimed_at' => 'datetime'];
+            'owner_said_yes_at' => 'datetime', 'sent_at' => 'datetime', 'claimed_at' => 'datetime',
+            'sre_agreed_at' => 'datetime', 'sre_link_ends_at' => 'datetime', 'sre_sent_at' => 'datetime', 'sre_photos' => 'integer', 'sre_card_id' => 'integer'];
     }
 
     /**
