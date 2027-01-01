@@ -16,6 +16,7 @@ use App\Domain\Partners\PartnerCommissions;
 use App\Domain\Partners\PartnerPayouts;
 use App\Domain\Performance\WeeklyCoaching;
 use App\Domain\Plans\FollowUpPlans;
+use App\Domain\PropertyCard\AgentCards;
 use App\Domain\PropertyCard\CardReminders;
 use App\Domain\Seller\Credits\PackageCredits;
 use App\Domain\Sre\SreHealth;
@@ -233,5 +234,6 @@ Schedule::command('soldly:academy:videos')->everyTwoMinutes()->withoutOverlappin
 Schedule::command('soldly:coach:send')->everyFifteenMinutes()->withoutOverlapping()->onOneServer(); // daily coach (Sprint 42.6)
 Schedule::call(function (): void {
     app(CardReminders::class)->send();
+    app(AgentCards::class)->prune(); // Sprint 72.8: no answer in 60 days
 })->name('property-card-reminders')->dailyAt('09:12')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer(); // Property Card: yearly check and warranties (Sprint 72.7)
 Schedule::command('soldly:recognition:prepare')->dailyAt('06:10')->timezone('Australia/Sydney')->withoutOverlapping()->onOneServer(); // 15-day recognition (Sprint 42.7)

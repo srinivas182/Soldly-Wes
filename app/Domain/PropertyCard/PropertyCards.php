@@ -26,8 +26,23 @@ class PropertyCards
         return app(FeatureManager::class)->enabled(self::FEATURE);
     }
 
-    /** The owner's card, or 404 for anyone else (staff and HQ too). */
+    /**
+     * The card for the person working on it, or 404 for anyone else (staff and HQ too): its owner, or
+     * (Sprint 72.8) the agent who started it at an appraisal, only until the owner takes it.
+     */
     public static function ownedBy(User $user, string $id): PropertyCard
+    {
+        $card = PropertyCard::query()->whereKey($id)
+            ->where(fn ($q) => $q->where('owner_id', $user->id)
+                ->orWhere(fn ($q) => $q->whereNull('owner_id')->whereNull('claimed_at')->where('agent_id', $user->id)))
+            ->first();
+        abort_if($card === null, 404);
+
+        return $card;
+    }
+
+    /** Only the owner (Sprint 72.8): helpers, the PDF, the listing and SRE are never for the agent. */
+    public static function ownerOnly(User $user, string $id): PropertyCard
     {
         $card = PropertyCard::query()->whereKey($id)->where('owner_id', $user->id)->first();
         abort_if($card === null, 404);
@@ -60,12 +75,22 @@ class PropertyCards
     /** @param array<string, mixed> $details */
     public function start(User $owner, array $details): PropertyCard
     {
-        return DB::transaction(function () use ($owner, $details): PropertyCard {
-            $card = PropertyCard::query()->create([...$details, 'owner_id' => $owner->id]);
+        return $this->startFor($owner, $details, $owner);
+    }
+
+    /**
+     * A new card with its first rooms. No owner yet when an agent starts it at an appraisal (Sprint 72.8).
+     *
+     * @param  array<string, mixed>  $details
+     */
+    public function startFor(?User $owner, array $details, User $by): PropertyCard
+    {
+        return DB::transaction(function () use ($owner, $details, $by): PropertyCard {
+            $card = PropertyCard::query()->create([...$details, 'owner_id' => $owner?->id]);
             foreach ($this->firstRooms($card) as $i => $kind) {
                 PropertyCardRoom::query()->create(['property_card_id' => $card->id, 'kind' => $kind, 'position' => $i]);
             }
-            $this->audit->log('property_card.started', null, [], ['card' => $card->id, 'rooms' => $card->rooms()->count()], $owner);
+            $this->audit->log('property_card.started', null, [], ['card' => $card->id, 'rooms' => $card->rooms()->count()], $by);
 
             return $card;
         });

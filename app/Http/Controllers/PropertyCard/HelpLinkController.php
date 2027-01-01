@@ -84,6 +84,6 @@ class HelpLinkController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 404);
 
-        return PropertyCards::ownedBy($user, $card);
+        return PropertyCards::ownerOnly($user, $card);
     }
 }

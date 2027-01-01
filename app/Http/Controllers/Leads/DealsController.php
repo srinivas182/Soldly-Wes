@@ -20,6 +20,10 @@ use App\Domain\Leads\Models\PipelineView;
 use App\Domain\Leads\NextSteps;
 use App\Domain\Leads\Pipeline;
 use App\Domain\Leads\SellerLeads;
+use App\Domain\PropertyCard\AgentCards;
+use App\Domain\PropertyCard\CardChoices;
+use App\Domain\PropertyCard\Models\PropertyCard;
+use App\Domain\PropertyCard\PropertyCards;
 use App\Domain\Proposals\Models\Proposal;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Shared\Tenancy\CurrentAgency;
@@ -55,6 +59,7 @@ class DealsController extends Controller
         Route::post('pipeline/{deal}/activities', [static::class, 'activity'])->defaults('area', $area)->whereNumber('deal')->middleware('throttle:60,1')->name('pipeline.activity');
         Route::post('pipeline/{deal}/appraisals', [static::class, 'bookAppraisal'])->defaults('area', $area)->whereNumber('deal')->name('pipeline.appraisal');
         Route::post('pipeline/{deal}/appraisals/{appraisal}', [static::class, 'completeAppraisal'])->defaults('area', $area)->whereNumber('deal')->whereNumber('appraisal')->name('pipeline.appraisal.complete');
+        Route::post('pipeline/{deal}/property-card', [static::class, 'startPropertyCard'])->defaults('area', $area)->whereNumber('deal')->middleware('throttle:20,1')->name('pipeline.property-card'); // Sprint 72.8
         Route::post('pipeline/{deal}/contacted', [static::class, 'contacted'])->defaults('area', $area)->whereNumber('deal')->name('pipeline.contacted');
         Route::put('pipeline/{deal}/next-step', [static::class, 'nextStep'])->defaults('area', $area)->whereNumber('deal')->name('pipeline.next-step'); // Sprint 50.3
         Route::post('pipeline/views', [static::class, 'saveView'])->defaults('area', $area)->middleware('throttle:30,1')->name('pipeline.views.store'); // Sprint 50.9
@@ -209,6 +214,37 @@ class DealsController extends Controller
         return back()->with('status', $model->email !== null ? 'Booked. We emailed the owner, and remind them the day before.' : 'Booked.');
     }
 
+    /**
+     * Sprint 72.8: at the appraisal, with the owner's yes, the agent starts a Property Card for them and walks
+     * through the home. The card opens straight away; the agent sends it to the owner when they are done.
+     */
+    public function startPropertyCard(Request $request, int $deal, AgentCards $cards): RedirectResponse
+    {
+        abort_unless(PropertyCards::on(), 404);
+        $model = $this->deal($request, $deal);
+        $category = $request->input('category') === 'commercial' ? 'commercial' : 'residential';
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email:rfc', 'max:190'],
+            'owner_said_yes' => ['accepted'],
+            'category' => ['required', Rule::in(['residential', 'commercial'])],
+            'property_type' => ['required', Rule::in(array_keys(CardChoices::types($category)))],
+            'unit_number' => ['nullable', 'string', 'max:20'],
+            'street_number' => ['nullable', 'string', 'max:20'],
+            'street_name' => ['required', 'string', 'max:120'],
+            'suburb' => ['required', 'string', 'max:80'],
+            'state' => ['required', Rule::in(['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'])],
+            'postcode' => ['required', 'regex:/^\d{4}$/'],
+            'beds' => ['nullable', 'integer', 'min:0', 'max:20'],
+            'baths' => ['nullable', 'integer', 'min:0', 'max:20'],
+            'cars' => ['nullable', 'integer', 'min:0', 'max:20'],
+        ], ['owner_said_yes.accepted' => 'Ask the owner first, then tick that they said yes.']);
+        $details = array_intersect_key($data, array_flip(['category', 'property_type', 'unit_number', 'street_number', 'street_name', 'suburb', 'state', 'postcode', 'beds', 'baths', 'cars']));
+        $card = $cards->start($this->user($request), $model, (string) $data['name'], (string) $data['email'], $details);
+
+        return redirect()->route('seller.property-card.show', $card->id)->with('status', 'Walk through the home with the owner, then send the card to them.');
+    }
+
     public function completeAppraisal(Request $request, int $deal, int $appraisal): RedirectResponse
     {
         $model = $this->deal($request, $deal);
@@ -245,6 +281,7 @@ class DealsController extends Controller
             'appraisals' => $model->appraisals->map(fn (Appraisal $a) => ['id' => $a->id, 'when' => $a->starts_at->setTimezone($tz)->format('l j F, g:ia'), 'location' => $a->location,
                 'agent' => $a->agent->name, 'outcome' => $a->outcome, 'done' => $a->completed_at !== null])->values(),
             'checklist' => (array) config('leads.appraisal_checklist'),
+            'propertyCard' => $this->propertyCard($model), // Sprint 72.8
             'tasks' => self::openTasks('deal', $model->id), 'repeats' => Task::REPEATS, // Sprint 14.4
             'authorities' => ListingAuthority::query()->where('pipeline_deal_id', $model->id)->latest('id')->get()->map(fn (ListingAuthority $a) => [
                 'id' => $a->id, 'status' => ListingAuthority::STATUSES[$a->status] ?? $a->status, 'type' => ListingAuthority::TYPES[$a->authority_type] ?? $a->authority_type,
@@ -516,6 +553,29 @@ class DealsController extends Controller
         }
 
         return $query;
+    }
+
+    /**
+     * Sprint 72.8: the card started for this prospect, while the agent holds it; after the owner takes it, only that they did.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function propertyCard(PipelineDeal $deal): ?array
+    {
+        if (! PropertyCards::on()) {
+            return null;
+        }
+        $card = PropertyCard::query()->where('pipeline_deal_id', $deal->id)->latest()->first();
+        $suburb = $deal->suburb;
+        $start = ['name' => $deal->name, 'email' => $deal->email, 'address' => $deal->address, 'suburb' => $suburb?->name, 'state' => $suburb?->state, 'postcode' => $suburb?->postcode,
+            'commercial' => in_array($deal->property_type, ['commercial', 'office', 'retail', 'industrial'], true)];
+        if ($card === null) {
+            return ['card' => null, 'start' => $start, 'types' => ['residential' => CardChoices::HOME_TYPES, 'commercial' => CardChoices::COMMERCIAL_TYPES]];
+        }
+
+        return ['card' => $card->heldByAgent()
+            ? ['id' => $card->id, 'state' => $card->sent_at !== null ? 'sent' : 'started', 'sent' => $card->sent_at?->timezone('Australia/Sydney')->format('j M')]
+            : ['id' => null, 'state' => 'taken', 'sent' => null], 'start' => $start, 'types' => ['residential' => CardChoices::HOME_TYPES, 'commercial' => CardChoices::COMMERCIAL_TYPES]];
     }
 
     protected function deal(Request $request, int $id): PipelineDeal

@@ -1,4 +1,4 @@
-import { Link, useForm } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import { Home, Lock, Plus } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
@@ -18,12 +18,13 @@ interface IndexProps {
     cards: { id: string; address: string; front: string | null; rooms: number; percent: number }[];
     listings: { id: string; address: string }[];
     types: CardTypes;
+    waiting?: { id: string; address: string; agent: string | null; agency: string | null; rooms: number; photos: number; until: string | null }[];
 }
 
 const STATES = ['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'];
 
 /** The seller's Property Cards: their own record of each home, room by room (Sprint 72.1). */
-export default function PropertyCardIndex({ cards, listings, types }: IndexProps) {
+export default function PropertyCardIndex({ cards, listings, types, waiting = [] }: IndexProps) {
     const [typing, setTyping] = useState(cards.length === 0 && listings.length === 0);
     const start = useForm({ listing_id: '' });
     const form = useForm({
@@ -56,6 +57,39 @@ export default function PropertyCardIndex({ cards, listings, types }: IndexProps
                 description="Your own record of your home, room by room, in photos. For your insurer, and for the day you sell. Free."
             />
             <FlashStatus />
+            {waiting.map((w) => (
+                <section
+                    key={w.id}
+                    aria-label={`A card from your agent for ${w.address}`}
+                    className="border-brand-gold/60 mb-5 rounded-2xl border bg-[#fff8e8] p-5"
+                >
+                    <h2 className="text-lg font-bold">Is {w.address} your home?</h2>
+                    <p className="mt-1 text-sm">
+                        {w.agent ?? 'Your agent'}
+                        {w.agency ? ` from ${w.agency}` : ''} started a Property Card with you at the appraisal: {w.rooms} rooms, {w.photos}{' '}
+                        {w.photos === 1 ? 'photo' : 'photos'}.
+                    </p>
+                    <p className="text-brand-muted mt-1 text-sm">
+                        Say yes and it is yours: after that only you can open it, and your agent can't. Say no and it is deleted. With no answer it is
+                        deleted on {w.until}.
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                        <Button
+                            className="bg-brand-green hover:bg-brand-green-dark rounded-full text-white"
+                            onClick={() => router.post(`/seller/property-card/${w.id}/answer`, { yes: true })}
+                        >
+                            Yes, this is my home
+                        </Button>
+                        <Button
+                            variant="outline"
+                            className="rounded-full"
+                            onClick={() => router.post(`/seller/property-card/${w.id}/answer`, { yes: false })}
+                        >
+                            No
+                        </Button>
+                    </div>
+                </section>
+            ))}
             <p className="text-brand-muted mb-5 flex items-center gap-2 text-sm">
                 <Lock className="size-4" aria-hidden /> Only you can open your cards. Not our staff, not an agent.
             </p>

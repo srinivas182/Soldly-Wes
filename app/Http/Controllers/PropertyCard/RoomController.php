@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\PropertyCard;
 
+use App\Domain\Identity\Area;
+use App\Domain\Identity\AreaResolver;
 use App\Domain\PropertyCard\CardChoices;
 use App\Domain\PropertyCard\CardFiles;
 use App\Domain\PropertyCard\Models\PropertyCard;
@@ -32,7 +34,9 @@ class RoomController extends Controller
         $names = PropertyCardLink::query()->where('property_card_id', $card->id)->pluck('name', 'id')->all(); // Sprint 72.5: "Added by …"
 
         return Inertia::render('areas/seller/property-card/room', [
-            'card' => ['id' => $card->id, 'short' => $card->shortAddress(), 'category' => $card->category],
+            'card' => ['id' => $card->id, 'short' => $card->shortAddress(), 'category' => $card->category,
+                // Sprint 72.8: an agent holding the card works in their own back office
+                'shell' => $card->heldByAgent() ? ((($u = $request->user()) instanceof User && app(AreaResolver::class)->canUse($u, Area::Agent) ? 'agent' : 'agency')) : 'seller'],
             'room' => [
                 'id' => $room->id, 'kind' => $room->kind, 'label' => $room->label(),
                 'long_m' => $room->long_m, 'wide_m' => $room->wide_m, 'ceiling_m' => $room->ceiling_m, 'area_m2' => $room->area_m2, 'area' => $room->area(),
