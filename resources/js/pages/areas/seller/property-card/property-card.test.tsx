@@ -100,4 +100,15 @@ describe('Property Card (Sprint 72.1)', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Add' }));
         expect(post).toHaveBeenCalledWith(`/seller/property-card/${card.id}/rooms`, { kind: 'Study' }, expect.anything());
     });
+
+    it('downloads the PDF with or without prices (Sprint 72.6)', () => {
+        render(
+            <PropertyCardShow card={card} rooms={[]} progress={{ percent: 0, done: 0, of: 1, next: null }} roomKinds={['Kitchen']} types={types} />,
+        );
+        fireEvent.click(screen.getByRole('button', { name: /Take it as a PDF/ }));
+        expect(screen.getByRole('link', { name: /Download the PDF/ })).toHaveAttribute('href', `/seller/property-card/${card.id}/pdf?prices=1`);
+        fireEvent.click(screen.getByRole('switch', { name: 'Prices and serial numbers' }));
+        expect(screen.getByRole('link', { name: /Download the PDF/ })).toHaveAttribute('href', `/seller/property-card/${card.id}/pdf?prices=0`);
+        expect(screen.getByText(/It is not a valuation/)).toBeInTheDocument();
+    });
 });

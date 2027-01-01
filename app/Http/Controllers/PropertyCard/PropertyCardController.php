@@ -6,6 +6,7 @@ use App\Domain\Listing\Models\Listing;
 use App\Domain\PropertyCard\CardChoices;
 use App\Domain\PropertyCard\CardFiles;
 use App\Domain\PropertyCard\CardHelpers;
+use App\Domain\PropertyCard\CardPdf;
 use App\Domain\PropertyCard\Models\PropertyCard;
 use App\Domain\PropertyCard\Models\PropertyCardFile;
 use App\Domain\PropertyCard\Models\PropertyCardLink;
@@ -63,6 +64,7 @@ class PropertyCardController extends Controller
         Route::delete('property-card/{card}/links/{link}', [HelpLinkController::class, 'end'])->where('card', $id)->whereNumber('link')->name('property-card.links.end');
         Route::post('property-card/{card}/helper/keep', [HelpLinkController::class, 'keep'])->where('card', $id)->middleware('throttle:120,1')->name('property-card.helper.keep');
         Route::post('property-card/{card}/helper/remove', [HelpLinkController::class, 'remove'])->where('card', $id)->middleware('throttle:120,1')->name('property-card.helper.remove');
+        Route::get('property-card/{card}/pdf', [self::class, 'pdf'])->where('card', $id)->middleware('throttle:20,1')->name('property-card.pdf'); // Sprint 72.6
         Route::post('property-card/{card}/label', [LabelController::class, 'read'])->where('card', $id)->middleware('throttle:10,1')->name('property-card.label'); // Sprint 72.4
         Route::post('property-card/{card}/rooms/{room}/copy', [RoomController::class, 'copy'])->where('card', $id)->whereNumber('room')->middleware('throttle:30,1')->name('property-card.rooms.copy');
     }
@@ -201,6 +203,21 @@ class PropertyCardController extends Controller
             'Pragma' => 'no-cache',
             'X-Robots-Tag' => 'noindex, nofollow',
             'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /** Sprint 72.6: the card as a PDF for an insurer, with or without prices and serial numbers. */
+    public function pdf(Request $request, string $card, CardPdf $pdf): Response
+    {
+        $card = PropertyCards::ownedBy($this->owner($request), $card);
+        $private = $request->boolean('prices');
+        $name = 'Property Card - '.preg_replace('/[^A-Za-z0-9 ]/', '', $card->shortAddress()).'.pdf';
+
+        return response($pdf->render($card, $private), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$name.'"',
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'X-Robots-Tag' => 'noindex, nofollow',
         ]);
     }
 

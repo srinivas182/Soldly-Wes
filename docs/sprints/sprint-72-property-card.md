@@ -215,3 +215,11 @@ owner's photos, prices, serial numbers, notes or other rooms. A helper adds phot
 surfaces that are still empty (the owner's own words stay). Everything they add is marked "Added by …"; the owner keeps
 or removes it. "End it" ends a link at once; it also ends by itself. Taking the home away deletes its links. Tests:
 HelperTest (7), help.test.tsx.
+
+**72.6, 1 Jan 2027.** Take it as a PDF: the front photo, the home's facts, hot water, power and features, then each
+room with up to three photos, size, surfaces, more and own lines, and each appliance (rooms not filled in yet take one
+line). One switch, "Prices and serial numbers" (on by default; an insurer asks for them, a trade does not): off, no price
+and no serial number is anywhere in the file. Notes never go in it. Every page says: "Your own record of your home. It
+can help when you talk to your insurer. It is not a valuation, and each insurer decides for itself." With prices, it
+totals what was paid, saying it is not what it costs to buy them again. Made on request, never stored; owner only.
+Tests: PdfTest (4), property-card.test.tsx.

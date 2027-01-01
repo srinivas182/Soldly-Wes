@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { ArrowRight, Camera, ChevronDown, Lock, MoreHorizontal, Plus, Users } from 'lucide-react';
+import { ArrowRight, Camera, ChevronDown, Download, Lock, MoreHorizontal, Plus, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { FlashStatus } from '@/components/soldly/flash-status';
@@ -83,6 +83,8 @@ export default function PropertyCardShow({
     helperDays = [1, 7, 30],
 }: ShowProps) {
     const [helping, setHelping] = useState(false);
+    const [pdf, setPdf] = useState(false);
+    const [prices, setPrices] = useState(true);
     const frontInput = useRef<HTMLInputElement>(null);
     const [uploading, setUploading] = useState(false);
     const [removing, setRemoving] = useState(false);
@@ -270,9 +272,52 @@ export default function PropertyCardShow({
                         </span>
                     </span>
                 </button>
+                <button
+                    type="button"
+                    onClick={() => setPdf(true)}
+                    className="border-brand-line flex items-start gap-3 rounded-2xl border bg-white p-4 text-left"
+                >
+                    <span className="bg-brand-mint text-brand-green grid size-9 shrink-0 place-items-center rounded-xl" aria-hidden>
+                        <Download className="size-4" />
+                    </span>
+                    <span>
+                        <b className="block text-sm">Take it as a PDF</b>
+                        <span className="text-brand-muted text-sm">For your insurer, or a drawer at home. With or without prices.</span>
+                    </span>
+                </button>
             </div>
 
             <HomeDetails card={card} types={types} base={base} home={home} />
+            <Dialog open={pdf} onOpenChange={setPdf}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Take it as a PDF</DialogTitle>
+                        <DialogDescription>
+                            Every room with photos, sizes and surfaces, and every appliance. It can help when you have to show what you had.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <label className="bg-brand-mint flex items-center justify-between gap-3 rounded-xl p-3 text-sm">
+                        <span>
+                            <b className="block">Prices and serial numbers</b>
+                            <span className="text-brand-muted">An insurer asks for them. A trade does not need them.</span>
+                        </span>
+                        <input
+                            type="checkbox"
+                            role="switch"
+                            checked={prices}
+                            onChange={(e) => setPrices(e.target.checked)}
+                            className="accent-brand-green size-5"
+                            aria-label="Prices and serial numbers"
+                        />
+                    </label>
+                    <Button asChild className="bg-brand-green hover:bg-brand-green-dark rounded-full text-white">
+                        <a href={`${base}/pdf?prices=${prices ? 1 : 0}`} download>
+                            <Download /> Download the PDF
+                        </a>
+                    </Button>
+                    <p className="text-brand-muted text-xs">It is your own record. It is not a valuation, and each insurer decides for itself.</p>
+                </DialogContent>
+            </Dialog>
             <HelpDialog
                 open={helping}
                 onClose={() => setHelping(false)}
