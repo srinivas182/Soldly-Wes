@@ -119,7 +119,9 @@ class ListingSchema
         if ($category !== PropertyCategory::Business && $category !== PropertyCategory::Land) {
             $sections[] = ['key' => 'features', 'title' => 'Features', 'fields' => [
                 [
-                    'key' => 'features', 'label' => 'What the property has', 'type' => 'features', 'groups' => (array) config('listing.features'),
+                    'key' => 'features', 'label' => 'What the property has', 'type' => 'features',
+                    // Sprint 72.7: the Commercial group only for a commercial listing.
+                    'groups' => $category === PropertyCategory::Commercial ? (array) config('listing.features') : array_diff_key((array) config('listing.features'), ['commercial' => true]),
                     // Sprint 71.1: socialrealestate.ai's headings, and what each accessibility item means.
                     'group_labels' => (array) config('listing.feature_groups'), 'meanings' => (array) config('listing.accessibility_meanings'),
                 ],

@@ -7,6 +7,7 @@ use App\Domain\PropertyCard\CardChoices;
 use App\Domain\PropertyCard\CardFiles;
 use App\Domain\PropertyCard\CardHelpers;
 use App\Domain\PropertyCard\CardPdf;
+use App\Domain\PropertyCard\CardToListing;
 use App\Domain\PropertyCard\Models\PropertyCard;
 use App\Domain\PropertyCard\Models\PropertyCardFile;
 use App\Domain\PropertyCard\Models\PropertyCardLink;
@@ -64,6 +65,7 @@ class PropertyCardController extends Controller
         Route::delete('property-card/{card}/links/{link}', [HelpLinkController::class, 'end'])->where('card', $id)->whereNumber('link')->name('property-card.links.end');
         Route::post('property-card/{card}/helper/keep', [HelpLinkController::class, 'keep'])->where('card', $id)->middleware('throttle:120,1')->name('property-card.helper.keep');
         Route::post('property-card/{card}/helper/remove', [HelpLinkController::class, 'remove'])->where('card', $id)->middleware('throttle:120,1')->name('property-card.helper.remove');
+        Route::post('property-card/{card}/to-listing', [self::class, 'toListing'])->where('card', $id)->middleware('throttle:10,1')->name('property-card.to-listing'); // Sprint 72.7
         Route::get('property-card/{card}/pdf', [self::class, 'pdf'])->where('card', $id)->middleware('throttle:20,1')->name('property-card.pdf'); // Sprint 72.6
         Route::post('property-card/{card}/label', [LabelController::class, 'read'])->where('card', $id)->middleware('throttle:10,1')->name('property-card.label'); // Sprint 72.4
         Route::post('property-card/{card}/rooms/{room}/copy', [RoomController::class, 'copy'])->where('card', $id)->whereNumber('room')->middleware('throttle:30,1')->name('property-card.rooms.copy');
@@ -146,6 +148,10 @@ class PropertyCardController extends Controller
                 'url' => $l->live() ? CardHelpers::url($l) : null,
             ])->values(),
             'helperRoles' => PropertyCardLink::ROLES,
+            // Sprint 72.7: where the card can go, and the photos to choose from
+            'drafts' => CardToListing::drafts($this->owner($request))->map(fn (Listing $l) => ['id' => $l->public_id, 'address' => $l->displayAddress()])->values(),
+            'cardPhotos' => PropertyCardFile::query()->where('property_card_id', $card->id)->whereIn('kind', ['front', 'photo'])->whereNull('added_by_link_id')->orderBy('created_at')->limit(60)->get()
+                ->map(fn (PropertyCardFile $f) => ['id' => $f->id, 'thumb' => $this->fileUrl($card, $f->id, 'thumb')])->values(),
             'helperDays' => PropertyCardLink::DAYS,
             'home' => ['features' => CardChoices::features($card->category), 'featureGroups' => (array) config('listing.feature_groups') + ['commercial' => 'Commercial'],
                 'hotWater' => CardChoices::HOT_WATER, 'power' => CardChoices::HOME_POWER, 'plans' => CardChoices::PLANS],
@@ -204,6 +210,29 @@ class PropertyCardController extends Controller
             'X-Robots-Tag' => 'noindex, nofollow',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    /** Sprint 72.7: chosen photos, features, room sizes and what stays go into one of the owner's draft listings. */
+    public function toListing(Request $request, string $card, CardToListing $move): RedirectResponse
+    {
+        $user = $this->owner($request);
+        $card = PropertyCards::ownedBy($user, $card);
+        $data = $request->validate([
+            'listing' => ['required', 'string', 'max:40'],
+            'photos' => ['array', 'max:50'], 'photos.*' => ['string', 'size:26'],
+            'features' => ['boolean'], 'sizes' => ['boolean'], 'stays' => ['boolean'],
+        ]);
+        $listing = CardToListing::drafts($user)->firstWhere('public_id', $data['listing']);
+        abort_if($listing === null, 404);
+        $done = $move->apply($card, $listing, $user, array_values($data['photos'] ?? []), (bool) ($data['features'] ?? false), (bool) ($data['sizes'] ?? false), (bool) ($data['stays'] ?? false));
+        $parts = array_filter([
+            $done['photos'] > 0 ? $done['photos'].' '.($done['photos'] === 1 ? 'photo' : 'photos') : null,
+            $done['features'] > 0 ? $done['features'].' new '.($done['features'] === 1 ? 'feature' : 'features') : null,
+            $done['sizes'] ? 'room sizes' : null,
+            $done['stays'] ? 'what stays' : null,
+        ]);
+
+        return back()->with('status', ($parts === [] ? 'Nothing new to add.' : 'Added to your draft: '.implode(', ', $parts).'.').' Check it in the Listing Studio before you send it for approval.');
     }
 
     /** Sprint 72.6: the card as a PDF for an insurer, with or without prices and serial numbers. */

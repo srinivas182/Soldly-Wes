@@ -34,6 +34,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class PropertyCardRoom extends Model
 {
+    /** Sprint 72.7: a change to a room counts as a change to the card, for the yearly check. */
+    /** @var list<string> */
+    protected $touches = ['card'];
+
     protected $fillable = ['property_card_id', 'kind', 'name', 'position', 'long_m', 'wide_m', 'ceiling_m', 'area_m2', 'floor', 'walls', 'bench',
         'heating', 'window_type', 'window_cover', 'window_size', 'window_locks', 'ceiling', 'storage', 'extras', 'notes', 'helper_fields'];
 

@@ -64,11 +64,6 @@ final class CardChoices
     public const THINGS = ['Oven', 'Cooktop', 'Rangehood', 'Dishwasher', 'Fridge', 'Microwave', 'Washing machine', 'Dryer', 'Air conditioner',
         'Hot water system', 'Heater', 'Ceiling fan', 'TV', 'Pool pump', 'Garage door motor', 'Alarm system', 'Solar inverter'];
 
-    /** Features only offices and shops need: shown only for a commercial place. */
-    public const COMMERCIAL_FEATURES = ['boardroom' => 'Boardroom', 'cbd_access' => 'CBD access', 'fit_out_funding' => 'Fit-out funding',
-        'freeway_access' => 'Freeway access', 'lease_incentives' => 'Lease incentives', 'loading_dock' => 'Loading docks',
-        'outdoor_space' => 'Outdoor space', 'shower_facilities' => 'Shower facilities', 'signage_options' => 'Signage options'];
-
     /** Appliances on one card. */
     public const MAX_THINGS = 200;
 
@@ -81,13 +76,10 @@ final class CardChoices
     {
         $groups = [];
         foreach ((array) config('listing.features') as $group => $items) {
-            $items = array_diff_key((array) $items, self::COMMERCIAL_FEATURES);
-            if ($items !== [] && $group !== 'nearby') {
-                $groups[(string) $group] = $items;
+            if ($group === 'nearby' || ($group === 'commercial' && $category !== 'commercial')) {
+                continue;
             }
-        }
-        if ($category === 'commercial') {
-            $groups['commercial'] = self::COMMERCIAL_FEATURES;
+            $groups[(string) $group] = (array) $items;
         }
 
         return $groups;
