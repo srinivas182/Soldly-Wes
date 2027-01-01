@@ -16,6 +16,7 @@ import {
     HandCoins,
     Heart,
     Home,
+    House,
     Inbox,
     KanbanSquare,
     Layers,
@@ -70,6 +71,8 @@ export interface ShellNavItem {
     also?: string[];
     /** Hidden for a solo agent, who has no team (Sprint 69.2). */
     teamOnly?: boolean;
+    /** Shown only while this platform feature is on (Sprint 72.1). */
+    feature?: string;
     /** Shows the number waiting from the shared `menuCounts` (Sprint 53.4). */
     count?: string;
 }
@@ -120,6 +123,7 @@ export const navigation: Record<AreaKey, ShellNavGroup[]> = {
                     also: ['/seller/listings/*/legal', '/seller/listings/*/contract'],
                 },
                 { title: 'Wanted by buyers', href: '/seller/briefs', icon: Users },
+                { title: 'Property Card', href: '/seller/property-card', icon: House, feature: 'property_card' }, // Sprint 72.1
             ],
         },
         {

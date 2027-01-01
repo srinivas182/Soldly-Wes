@@ -191,6 +191,7 @@ use App\Http\Controllers\Projects\AgentProjectsController;
 use App\Http\Controllers\Projects\NetworkProjectsController;
 use App\Http\Controllers\Projects\ProjectPageController;
 use App\Http\Controllers\Projects\ProjectPartnerController;
+use App\Http\Controllers\PropertyCard\PropertyCardController;
 use App\Http\Controllers\ProposalPublicController;
 use App\Http\Controllers\Rental\ApplicationsController as RentalApplicationsController;
 use App\Http\Controllers\Rental\NewRentalController;
@@ -524,11 +525,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('feedback', [FeedbackController::class, 'store'])->middleware('throttle:10,1')->name('feedback.store'); // beta feedback (Sprint 22.4)
     Route::get('search', SearchController::class)->middleware('throttle:90,1')->name('search');
     Route::post('tours/{tour}/seen', [ToursController::class, 'seen'])->name('tours.seen');
+    // Sprint 72.1: one card's pages sit outside the seller gate, so anyone but the owner (staff and HQ too) gets 404.
+    Route::prefix('seller')->name('seller.')->group(fn () => PropertyCardController::cardRoutes());
     Route::get('seller', SellerHomeController::class)->middleware('area:seller')->name('seller.home');
     Route::middleware('area:seller')->prefix('seller')->name('seller.')->group(function () {
         CoachController::routes('seller'); // the price and speed coach (Sprint 16.1)
         Route::post('agent/switch', [YourAgentController::class, 'switch'])->middleware('throttle:5,60')->name('agent.switch'); // Sprint 70.2
         PhoneLineController::routes('seller');
+        PropertyCardController::routes(); // the Property Card (Sprint 72.1)
         RentalApplicationsController::routes('seller'); // Sprint 17.3 // the AI phone line (Sprint 16.2)
         Route::get('listings/{listing}/package', [SellerCheckoutController::class, 'show'])->name('package');
         Route::get('listings/{listing}/contract', [SellerContractController::class, 'show'])->name('listings.contract'); // Sprint 17.1

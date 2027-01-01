@@ -32,4 +32,9 @@ return [
         'description' => 'Digital offers room',
         'enabled' => false,
     ],
+    'property_card' => [
+        'description' => 'Property Card: the owner\'s own record of their home, room by room (Sprint 72)',
+        // Off on the real site until Wes approves; on in the demo so the team can test it.
+        'enabled' => (bool) env('FEATURE_PROPERTY_CARD', env('SOLDLY_DEMO', false)),
+    ],
 ];
