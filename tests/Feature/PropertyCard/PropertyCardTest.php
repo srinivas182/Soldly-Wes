@@ -4,6 +4,7 @@ namespace Tests\Feature\PropertyCard;
 
 use App\Domain\Agency\Models\Agency;
 use App\Domain\Listing\Models\Listing;
+use App\Domain\PropertyCard\CardChoices;
 use App\Domain\PropertyCard\Models\PropertyCard;
 use App\Domain\PropertyCard\Models\PropertyCardFile;
 use App\Domain\PropertyCard\Models\PropertyCardRoom;
@@ -82,6 +83,13 @@ class PropertyCardTest extends TestCase
         $this->assertSame(1, PropertyCard::query()->count());
     }
 
+    public function test_commercial_types_are_the_ones_sre_takes(): void
+    {
+        $this->assertSame(['Offices', 'Retail', 'Industrial / Warehouse', 'Showrooms / Bulky goods', 'Hotel / Leisure', 'Medical / Consulting'],
+            array_values(CardChoices::COMMERCIAL_TYPES));
+        $this->assertCount(15, CardChoices::HOME_TYPES);
+    }
+
     public function test_a_card_can_be_started_from_an_address(): void
     {
         $this->actingAs($this->owner)->post('/seller/property-card', ['category' => 'commercial', 'property_type' => 'office', 'street_number' => '1',
@@ -101,7 +109,8 @@ class PropertyCardTest extends TestCase
         $url = "/seller/property-card/{$card->id}/files/{$file->id}/large";
 
         $this->actingAs($this->owner)->get("/seller/property-card/{$card->id}")->assertOk();
-        $this->actingAs($this->owner)->get($url)->assertOk()->assertHeader('Content-Type', 'image/jpeg')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+        $this->actingAs($this->owner)->get($url)->assertOk()->assertHeader('Content-Type', 'image/jpeg')->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+            ->assertHeader('Cache-Control', 'max-age=0, no-store, private'); // never kept by the browser (live test, 1 Jan 2027)
 
         $agency = Agency::factory()->create();
         $strangers = [

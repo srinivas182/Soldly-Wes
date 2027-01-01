@@ -162,7 +162,9 @@ class PropertyCardController extends Controller
 
         return response($this->files->read($row, $size), 200, [
             'Content-Type' => 'image/jpeg',
-            'Cache-Control' => 'private, max-age=3600',
+            // Live test, 1 Jan 2027: never kept by the browser, so the next person on a shared computer can't see it.
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'Pragma' => 'no-cache',
             'X-Robots-Tag' => 'noindex, nofollow',
             'X-Content-Type-Options' => 'nosniff',
         ]);
