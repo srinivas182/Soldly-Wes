@@ -45,6 +45,12 @@ class PropertyCardController extends Controller
         Route::patch('property-card/{card}/rooms/{room}', [self::class, 'renameRoom'])->where('card', $id)->whereNumber('room')->middleware('throttle:120,1')->name('property-card.rooms.update');
         Route::delete('property-card/{card}/rooms/{room}', [self::class, 'removeRoom'])->where('card', $id)->whereNumber('room')->name('property-card.rooms.destroy');
         Route::post('property-card/{card}/rooms/order', [self::class, 'orderRooms'])->where('card', $id)->middleware('throttle:60,1')->name('property-card.rooms.order');
+        // Sprint 72.2: a room
+        Route::get('property-card/{card}/rooms/{room}', [RoomController::class, 'show'])->where('card', $id)->whereNumber('room')->name('property-card.rooms.show');
+        Route::put('property-card/{card}/rooms/{room}', [RoomController::class, 'update'])->where('card', $id)->whereNumber('room')->middleware('throttle:240,1')->name('property-card.rooms.save');
+        Route::post('property-card/{card}/rooms/{room}/photos', [RoomController::class, 'photos'])->where('card', $id)->whereNumber('room')->middleware('throttle:60,1')->name('property-card.rooms.photos');
+        Route::delete('property-card/{card}/rooms/{room}/photos/{file}', [RoomController::class, 'removePhoto'])->where(['card' => $id, 'file' => $id])->whereNumber('room')->name('property-card.rooms.photos.destroy');
+        Route::post('property-card/{card}/rooms/{room}/copy', [RoomController::class, 'copy'])->where('card', $id)->whereNumber('room')->middleware('throttle:30,1')->name('property-card.rooms.copy');
     }
 
     public function index(Request $request): \Inertia\Response

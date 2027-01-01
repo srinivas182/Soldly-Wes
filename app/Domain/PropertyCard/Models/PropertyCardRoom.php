@@ -21,14 +21,29 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $floor
  * @property string|null $walls
  * @property string|null $bench
+ * @property list<string>|null $heating
+ * @property string|null $window_type
+ * @property string|null $window_cover
+ * @property string|null $window_size
+ * @property bool|null $window_locks
+ * @property string|null $ceiling
+ * @property string|null $storage
+ * @property list<array{name: string, value: string}>|null $extras
+ * @property string|null $notes
  */
 class PropertyCardRoom extends Model
 {
-    protected $fillable = ['property_card_id', 'kind', 'name', 'position', 'long_m', 'wide_m', 'ceiling_m', 'area_m2', 'floor', 'walls', 'bench'];
+    protected $fillable = ['property_card_id', 'kind', 'name', 'position', 'long_m', 'wide_m', 'ceiling_m', 'area_m2', 'floor', 'walls', 'bench',
+        'heating', 'window_type', 'window_cover', 'window_size', 'window_locks', 'ceiling', 'storage', 'extras', 'notes'];
+
+    /** What "Copy this room" takes along: size and surfaces, never photos or notes (Sprint 72.2). */
+    public const COPIED = ['long_m', 'wide_m', 'ceiling_m', 'area_m2', 'floor', 'walls', 'bench', 'heating', 'window_type', 'window_cover',
+        'window_size', 'window_locks', 'ceiling', 'storage', 'extras'];
 
     protected function casts(): array
     {
-        return ['position' => 'integer', 'long_m' => 'float', 'wide_m' => 'float', 'ceiling_m' => 'float', 'area_m2' => 'float'];
+        return ['position' => 'integer', 'long_m' => 'float', 'wide_m' => 'float', 'ceiling_m' => 'float', 'area_m2' => 'float',
+            'heating' => 'array', 'window_locks' => 'boolean', 'extras' => 'array', 'notes' => 'encrypted'];
     }
 
     /** @return BelongsTo<PropertyCard, $this> */

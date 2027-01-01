@@ -164,23 +164,28 @@ export default function PropertyCardShow({ card, rooms, progress, roomKinds, typ
             </div>
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" aria-label="Rooms">
                 {rooms.map((r) => (
-                    <li key={r.id}>
-                        <RoomTile
-                            label={r.label}
-                            sub={r.area !== null ? `${r.area} m²` : r.missing.includes('photo') ? 'Add a photo' : 'Add the size'}
-                            photo={r.photo}
-                            done={r.missing.length === 0}
-                            parts={r.missing.length < 3 ? `${3 - r.missing.length} of 3` : undefined}
+                    <li key={r.id} className="relative">
+                        <Link
+                            href={`${base}/rooms/${r.id}`}
+                            className="focus-visible:ring-brand-green block rounded-xl focus-visible:ring-2 focus-visible:outline-none"
+                            aria-label={`${r.label}: ${r.missing.length === 0 ? 'done' : `${3 - r.missing.length} of 3 done`}`}
                         >
-                            <button
-                                type="button"
-                                onClick={() => setRenaming(r)}
-                                aria-label={`Change or remove ${r.label}`}
-                                className="text-brand-ink absolute right-2 bottom-2 grid size-7 place-items-center rounded-full bg-white/90 shadow-sm"
-                            >
-                                <MoreHorizontal className="size-4" />
-                            </button>
-                        </RoomTile>
+                            <RoomTile
+                                label={r.label}
+                                sub={r.area !== null ? `${r.area} m²` : r.missing.includes('photo') ? 'Add a photo' : 'Add the size'}
+                                photo={r.photo}
+                                done={r.missing.length === 0}
+                                parts={r.missing.length < 3 && r.missing.length > 0 ? `${3 - r.missing.length} of 3` : undefined}
+                            />
+                        </Link>
+                        <button
+                            type="button"
+                            onClick={() => setRenaming(r)}
+                            aria-label={`Change or remove ${r.label}`}
+                            className="text-brand-ink absolute right-2 bottom-2 grid size-7 place-items-center rounded-full bg-white/90 shadow-sm"
+                        >
+                            <MoreHorizontal className="size-4" />
+                        </button>
                     </li>
                 ))}
                 <li>

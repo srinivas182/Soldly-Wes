@@ -28,6 +28,29 @@ final class CardChoices
 
     public const COMMERCIAL_ROOMS = ['Office', 'Boardroom', 'Storage'];
 
+    public const FLOORS = ['Polished tile', 'Matte tile', 'Timber', 'Engineered timber', 'Carpet', 'Vinyl plank', 'Laminate', 'Polished concrete'];
+
+    public const WALLS = ['Painted plaster', 'Plaster', 'Full height tile', 'Half height tile', 'Feature panel', 'Exposed brick'];
+
+    public const CEILINGS = ['Painted plaster', 'Plaster', 'Timber', 'Decorative', 'Exposed beams'];
+
+    public const BENCHES = ['Engineered stone', 'Natural stone', 'Laminate', 'Timber', 'Stainless steel', 'Concrete'];
+
+    public const WINDOWS = ['Aluminium', 'Timber', 'uPVC'];
+
+    public const WINDOW_COVERS = ['Curtains and sheers', 'Curtains', 'Sheers', 'Roller blinds', 'Venetians', 'Plantation shutters', 'None'];
+
+    public const HEATING = ['Reverse cycle', 'Ducted heating', 'Split system', 'Evaporative cooling', 'Ceiling fan', 'Underfloor heating', 'None'];
+
+    /** Rooms that have a benchtop. */
+    public const WITH_BENCH = ['Kitchen', "Butler's pantry", 'Bathroom', 'Ensuite', 'Powder room', 'Laundry'];
+
+    /** Own lines of a room: a name and a value, 20 at most (SRE takes the same). */
+    public const MAX_EXTRAS = 20;
+
+    /** Photos in one room. */
+    public const MAX_ROOM_PHOTOS = 20;
+
     /** A listing's property type, as a card type. */
     public const FROM_LISTING = [
         'house' => 'house', 'unit' => 'unit', 'apartment' => 'apartment', 'townhouse' => 'townhouse', 'villa' => 'villa',
