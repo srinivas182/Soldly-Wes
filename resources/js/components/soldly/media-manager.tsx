@@ -402,11 +402,13 @@ export function MediaManager({ base, media, limits, docKinds, state, disabled, c
                             <div
                                 className={`relative select-none ${photos.length > 1 && !disabled ? 'cursor-grab' : ''}`}
                                 {...dragHandlers(i, false)}
+                                onDragStart={(e) => e.preventDefault()}
                             >
                                 {p.thumb && (
                                     <img
                                         src={showOriginal === p.id && p.enhance?.original ? p.enhance.original : p.thumb}
                                         alt={p.caption ?? `Photo ${i + 1}`}
+                                        draggable={false}
                                         className="aspect-[4/3] w-full object-cover"
                                     />
                                 )}
