@@ -17,6 +17,7 @@ use App\Domain\Listing\Review\ReviewStatus;
 use App\Domain\Listing\Score\ListingScore;
 use App\Domain\Marketplace\Models\FullServiceMove;
 use App\Domain\Marketplace\Models\SellerReport;
+use App\Domain\Seller\Checkout\PackageChoices;
 use App\Domain\Shared\Checklist\ChecklistRegistry;
 use App\Domain\Sre\SreMemberships;
 use App\Domain\Storefront\Models\Storefront;
@@ -90,7 +91,7 @@ class SellerHomeController extends Controller
         return back()->with('status', 'A test buyer texted your private number. See it in your inbox'.($lines->forwarding($model) ? ', and the text to your mobile in Messages sent.' : '.'));
     }
 
-    public function __invoke(Request $request, ActionDashboard $dashboard, ChecklistRegistry $checklists, ListingScore $scores, PublicListings $public, ListingStatusChanges $statuses, PortalStatus $portals): Response
+    public function __invoke(Request $request, PackageChoices $choices, ActionDashboard $dashboard, ChecklistRegistry $checklists, ListingScore $scores, PublicListings $public, ListingStatusChanges $statuses, PortalStatus $portals): Response
     {
         $user = $this->authUser($request);
 
@@ -114,6 +115,7 @@ class SellerHomeController extends Controller
                 'baths' => $listing->bathrooms,
                 'cars' => $listing->car_spaces,
                 'package' => $listing->package?->name,
+                'packages' => $choices->forListing($listing), // "Your package" with upgrades (Sprint 75.2)
                 'review' => ($review = $reviews->get($listing->id)) === null ? null : [
                     'status' => $review->status->value,
                     'label' => $review->status->label(),

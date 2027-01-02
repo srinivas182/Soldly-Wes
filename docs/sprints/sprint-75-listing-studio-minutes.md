@@ -28,3 +28,8 @@ cards (Srini agreed with the recommendation).
 
 - 75.1: `resources/js/components/soldly/ai-draft.tsx`, `ai-writer.tsx`, `media-manager.tsx`. Tests: `media-drag.test.tsx`,
   `ai-draft.test.tsx`.
+- 75.2: the checkout already charged only the difference for an upgrade (SellerCheckout::quote); what was missing was
+  choosing it from My sale. `App\Domain\Seller\Checkout\PackageChoices` gives each listing its package, what it includes and
+  up to three bigger packages with what each adds and the difference to pay; `package-panel.tsx` shows "Your package" under
+  each listing on My sale, and each choice opens the package page with it picked (`?package=slug`), where the seller pays.
+  Tests: `SellerCheckoutTest` (My sale panel), `package-panel.test.tsx`.

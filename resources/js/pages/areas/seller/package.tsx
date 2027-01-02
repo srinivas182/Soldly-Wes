@@ -72,7 +72,14 @@ export default function ChoosePackage({
     const sellerPrice = useSellerPrice();
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const upgrades = packages.filter((p) => !current || p.price_cents > current.price_cents);
-    const [chosen, setChosen] = useState<string | null>(current ? null : (packages.find((p) => p.highlighted)?.slug ?? packages[0]?.slug ?? null));
+    // Sprint 75.2: "Upgrade" on My sale opens this page with that package picked (?package=slug).
+    const [chosen, setChosen] = useState<string | null>(() => {
+        const wanted = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('package') : null;
+        if (wanted && packages.some((p) => p.slug === wanted && (!current || p.price_cents > current.price_cents))) {
+            return wanted;
+        }
+        return current ? null : (packages.find((p) => p.highlighted)?.slug ?? packages[0]?.slug ?? null);
+    });
     // Sprint 71.11: "Add more calls and texts" links here with ?addon=… ticked.
     const [extras, setExtras] = useState<string[]>(() => {
         if (typeof window === 'undefined') return [];
