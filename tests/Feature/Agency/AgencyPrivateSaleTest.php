@@ -48,7 +48,7 @@ class AgencyPrivateSaleTest extends BillingTestCase
         $own = $this->storefront->ownPackages()->get();
         $this->assertSame(4, $own->where('is_addon', false)->count());
         $this->assertSame(4, $own->where('is_addon', true)->count());
-        $this->assertSame(12, SellerPackage::query()->whereNull('storefront_id')->count()); // templates untouched (plus SoldSolo's own contract bundle, more calls and texts, and landlord packages, which are not copied)
+        $this->assertSame(13, SellerPackage::query()->whereNull('storefront_id')->count()); // templates untouched (plus SoldSolo's own contract bundle, more calls and texts, the own number (Sprint 73.3), and landlord packages, which are not copied)
 
         // Sprint 69.4: private selling is run by Soldly alone, so an agency's storefront shows no packages.
         $this->storefront->ownPackages()->where('slug', 'plus')->update(['price_cents' => 99900]);
@@ -211,7 +211,7 @@ class AgencyPrivateSaleTest extends BillingTestCase
         $this->assertSame(2000, $promo->amount);
         $this->assertSame('LAUNCH', app(PromoCodes::class)->find(null, 'launch', ['plus'])->code);
 
-        $this->actingAs($admin)->get('/admin/promo-codes')->assertInertia(fn (AssertableInertia $page) => $page->where('area', 'admin')->has('codes', 1)->has('packages', 12)); // with more calls and texts (Sprint 71.11)
+        $this->actingAs($admin)->get('/admin/promo-codes')->assertInertia(fn (AssertableInertia $page) => $page->where('area', 'admin')->has('codes', 1)->has('packages', 13)); // with more calls and texts (Sprint 71.11) and the own number (Sprint 73.3)
         $this->actingAs($this->principal)->get('/admin/promo-codes')->assertForbidden();
     }
 
