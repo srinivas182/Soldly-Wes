@@ -44,7 +44,7 @@ export function BuyerDemandPanel({ panel, base }: { panel: BuyerPanel; base: str
                                 type="button"
                                 disabled={!send.audience}
                                 onClick={() => router.post(`${base}/buyers/${send.kind}`, {}, { preserveScroll: true })}
-                                className="bg-brand-ink inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 font-semibold text-white disabled:opacity-60"
+                                className="bg-brand-ink inline-flex min-h-11 items-center justify-center gap-2 justify-self-start rounded-full px-5 font-semibold text-white disabled:opacity-60"
                             >
                                 <Send className="size-4" aria-hidden />
                                 {preview ? 'Preview to matched buyers' : 'Send to matched buyers'}
