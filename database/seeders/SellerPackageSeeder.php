@@ -133,6 +133,18 @@ class SellerPackageSeeder extends Seeder
                 'line_minutes_month' => 30,
                 'line_texts_month' => 50,
             ],
+            [
+                // Sprint 73.3: a number of the listing's own, instead of the shared number with a code (also added by migration).
+                'slug' => 'own-number',
+                'name' => 'Your own phone number',
+                'summary' => 'A mobile number just for your listing, so buyers call and text without a code.',
+                'price_cents' => 2900,
+                'is_addon' => true,
+                'billing_note' => 'Until your home is sold',
+                'features' => ['A mobile number just for your listing', 'No code for buyers to key in', 'Calls and texts from the same number'],
+                'highlighted' => false,
+                'sort_order' => 165,
+            ],
         ];
 
         foreach ($packages as $package) {

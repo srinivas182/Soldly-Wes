@@ -40,6 +40,15 @@ class CheckoutController extends Controller
 {
     public function __construct(private readonly SellerCheckout $checkout, private readonly SreDiscounts $sre) {}
 
+    /** Sprint 73.3: a private listing without a number of its own, and not bought yet. */
+    private function canBuyOwnNumber(Listing $listing): bool
+    {
+        $lines = app(PrivateLines::class);
+
+        return $lines->applies($listing) && ! $lines->ownNumberPaid($listing)
+            && ! ListingPhoneLine::query()->where('listing_id', $listing->id)->where('mode', 'private')->where('kind', 'dedicated')->where('status', '!=', 'released')->exists();
+    }
+
     private function hasPrivateNumber(Listing $listing): bool
     {
         return ListingPhoneLine::query()->where('listing_id', $listing->id)->where('mode', 'private')->where('status', '!=', 'released')->exists();
@@ -53,6 +62,10 @@ class CheckoutController extends Controller
         // Sprint 71.11: more calls and texts only for a listing that has a private number.
         if (! $this->hasPrivateNumber($model)) {
             $catalog = $catalog->reject(fn (SellerPackage $a) => $a->slug === PrivateLines::TOP_UP)->values();
+        }
+        // Sprint 73.3: an own number only for a private listing that doesn't have one yet.
+        if (! $this->canBuyOwnNumber($model)) {
+            $catalog = $catalog->reject(fn (SellerPackage $a) => $a->slug === PrivateLines::OWN_NUMBER)->values();
         }
         $current = $model->seller_package_id !== null ? SellerPackage::query()->find($model->seller_package_id) : null;
         $account = $storefront->is_house ? null : $storefront->paymentAccount;
@@ -91,6 +104,9 @@ class CheckoutController extends Controller
         ]);
         if (in_array(PrivateLines::TOP_UP, (array) ($data['addons'] ?? []), true) && ! $this->hasPrivateNumber($model)) {
             throw ValidationException::withMessages(['addons' => 'More calls and texts are for a listing with a private number.']);
+        }
+        if (in_array(PrivateLines::OWN_NUMBER, (array) ($data['addons'] ?? []), true) && ! $this->canBuyOwnNumber($model)) {
+            throw ValidationException::withMessages(['addons' => 'This listing already has a number of its own.']);
         }
         // Sprint 15C.4: a package with a fee on sale needs the seller's clear yes before paying.
         $chosen = ($data['package'] ?? null) === null ? null

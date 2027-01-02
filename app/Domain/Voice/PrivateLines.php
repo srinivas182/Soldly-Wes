@@ -2,6 +2,7 @@
 
 namespace App\Domain\Voice;
 
+use App\Domain\Billing\Enums\OrderStatus;
 use App\Domain\Billing\Models\Order;
 use App\Domain\Contact\Phone;
 use App\Domain\Demo\Demo;
@@ -14,6 +15,7 @@ use App\Domain\Messaging\Segments;
 use App\Domain\Messaging\SmsRules;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Voice\Models\ListingPhoneLine;
+use App\Domain\Voice\Notifications\OwnNumberReady;
 use App\Domain\Voice\Notifications\PrivateNumberLimitReached;
 use App\Domain\Voice\Providers\PhoneProvider;
 use App\Domain\Voice\Providers\PhoneProviders;
@@ -36,6 +38,9 @@ class PrivateLines
 {
     /** The add-on's slug (Sprint 71.11). */
     public const TOP_UP = 'number-top-up';
+
+    /** Sprint 73.3: a number of the listing's own, instead of the shared number with a code. */
+    public const OWN_NUMBER = 'own-number';
 
     /** ACMA's mobile numbers for creative works (acma.gov.au, "Phone numbers for use in TV shows, films and creative works"), for the demo. */
     public const FICTION = [
@@ -99,7 +104,7 @@ class PrivateLines
     /**
      * What the seller sees about their private number (Studio and My sale).
      *
-     * @return array{consented: bool, notice_url: string, number: string|null, texts: bool, code: string|null, forward_texts: bool, has_mobile: bool, minutes_limit: int, texts_limit: int, can_try: bool, live: bool, minutes_used: int|null, texts_used: int|null, top_up: array{name: string, price_cents: int, minutes: int, texts: int, url: string}|null}|null
+     * @return array{own_number: array{name: string, price_cents: int, url: string}|null, consented: bool, notice_url: string, number: string|null, texts: bool, code: string|null, forward_texts: bool, has_mobile: bool, minutes_limit: int, texts_limit: int, can_try: bool, live: bool, minutes_used: int|null, texts_used: int|null, top_up: array{name: string, price_cents: int, minutes: int, texts: int, url: string}|null}|null
      */
     public function panel(Listing $listing): ?array
     {
@@ -119,7 +124,10 @@ class PrivateLines
             'has_mobile' => Phone::isMobile(Phone::normalise(User::query()->find($listing->seller_id)?->phone)),
             'minutes_limit' => $line !== null ? $line->minutes_limit : (int) ($listing->package->line_minutes_month ?? 60),
             'texts_limit' => $line !== null ? (int) ($line->texts_limit ?? 0) : (int) ($listing->package->line_texts_month ?? 100),
-            'can_try' => $line !== null && $line->kind === 'dedicated' && Demo::enabled(),
+            'can_try' => $line !== null && Demo::enabled(),
+            // Sprint 73.3: a number without a code, as an add-on
+            'own_number' => ($line === null || $line->kind === 'shared') && ! $this->ownNumberPaid($listing) && ($own = $this->ownNumberAddon()) !== null
+                ? ['name' => $own->name, 'price_cents' => $own->price_cents, 'url' => "/seller/listings/{$listing->public_id}/package?addon=".self::OWN_NUMBER] : null,
             'live' => in_array($listing->status, [ListingStatus::Active, ListingStatus::UnderOffer], true),
             // Sprint 71.11: this month's use, and the add-on to buy more.
             'minutes_used' => $line !== null ? intdiv($line->seconds_used, 60) : null,
@@ -133,7 +141,7 @@ class PrivateLines
     public function tryText(Listing $listing, VoiceAgent $agent): void
     {
         $line = $this->lines->for($listing);
-        if (! Demo::enabled() || $line === null || $line->mode !== 'private' || $line->kind !== 'dedicated') {
+        if (! Demo::enabled() || $line === null || $line->mode !== 'private') {
             throw ValidationException::withMessages(['try' => 'This works on the demo, once the listing has its private number.']);
         }
         $this->text($line, self::FICTION[29], 'Hi, is the home still for sale? Could I see it on Saturday morning?', $agent);
@@ -413,11 +421,16 @@ class PrivateLines
         }
         foreach ($order->items as $item) {
             $addon = $item->seller_package_id !== null ? SellerPackage::query()->find($item->seller_package_id) : null;
-            if ($addon?->slug !== self::TOP_UP) {
+            if (! in_array($addon?->slug, [self::TOP_UP, self::OWN_NUMBER], true)) {
                 continue;
             }
-            $line = ListingPhoneLine::query()->where('listing_id', $order->listing_id)->where('status', '!=', 'released')->first();
+            $line = ListingPhoneLine::query()->with('listing')->where('listing_id', $order->listing_id)->where('status', '!=', 'released')->first();
             if ($line === null) {
+                continue; // set up with its own number when the listing goes live
+            }
+            if ($addon->slug === self::OWN_NUMBER) {
+                $this->upgrade($line);
+
                 continue;
             }
             $this->rollMonth($line);
@@ -455,6 +468,9 @@ class PrivateLines
     private function number(Listing $listing): array
     {
         $provider = $this->providers->current();
+        if (! $this->ownNumberPaid($listing)) {
+            return [...$this->lines->shared($provider), 'provider' => $provider->key()]; // Sprint 73.3: the shared number unless the seller bought their own
+        }
         $canBuy = $provider->key() === 'plivo' ? filled(config('messaging.plivo.app_id')) : filled(config('messaging.voice.bundle_sid'));
         if ($canBuy && $provider->configured() && ! Demo::enabled()) {
             try {
@@ -467,11 +483,43 @@ class PrivateLines
         }
         if (Demo::enabled()) {
             // Nothing is really sent on the demo: one of the mobile numbers ACMA keeps for fiction, which no one owns.
-            return ['kind' => 'dedicated', 'number' => self::FICTION[$listing->id % count(self::FICTION)], 'code' => null, 'twilio_sid' => null, 'provider' => $provider->key()];
+            // FICTION[0] is the demo's shared number (Sprint 73.3).
+            return ['kind' => 'dedicated', 'number' => self::FICTION[1 + $listing->id % (count(self::FICTION) - 1)], 'code' => null, 'twilio_sid' => null, 'provider' => $provider->key()];
         }
 
-        // No number of its own yet: the shared number with a code. Calls work; texts need the listing's own number.
+        // No number of its own could be bought: the shared number with a code for now.
         return [...$this->lines->shared($provider), 'provider' => $provider->key()];
+    }
+
+    /** Sprint 73.3: the add-on for the listing's own number. */
+    public function ownNumberAddon(): ?SellerPackage
+    {
+        return SellerPackage::query()->whereNull('storefront_id')->where('slug', self::OWN_NUMBER)->where('active', true)->first();
+    }
+
+    /** Sprint 73.3: the seller paid for a number of the listing's own. */
+    public function ownNumberPaid(Listing $listing): bool
+    {
+        $addon = SellerPackage::query()->whereNull('storefront_id')->where('slug', self::OWN_NUMBER)->value('id');
+
+        return $addon !== null && Order::query()->where('listing_id', $listing->id)->whereIn('status', [OrderStatus::Paid, OrderStatus::Free])
+            ->whereHas('items', fn ($q) => $q->where('seller_package_id', $addon))->exists();
+    }
+
+    /** Sprint 73.3: after the add-on is paid, a live listing on the shared number moves to a number of its own. */
+    private function upgrade(ListingPhoneLine $line): void
+    {
+        $listing = $line->listing;
+        if ($line->kind === 'dedicated' || $listing === null) {
+            return;
+        }
+        $number = $this->number($listing);
+        if ($number['kind'] !== 'dedicated') {
+            return; // couldn't buy one: stays on the shared number; HQ sees it in Private numbers
+        }
+        $line->forceFill(['kind' => 'dedicated', 'number' => $number['number'], 'code' => null, 'twilio_sid' => $number['twilio_sid'], 'provider' => $number['provider']])->save();
+        $this->audit->log('phone_line.own_number', $listing, [], ['number' => $line->display()]);
+        User::query()->find($listing->seller_id)?->notify(new OwnNumberReady($listing, $line->display()));
     }
 
     private function underLimit(ListingPhoneLine $line): bool

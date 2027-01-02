@@ -13,6 +13,7 @@ use App\Domain\Demo\DemoHttpGuard;
 use App\Domain\Demo\DemoMailTransport;
 use App\Domain\Feeds\Transports\FeedTransports;
 use App\Domain\Syndication\Connectors\ReaxmlFtpConnector;
+use App\Domain\Voice\PrivateLines;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\ServiceProvider;
@@ -44,7 +45,8 @@ class DemoServiceProvider extends ServiceProvider
             'messaging.twilio.auth_token' => config('messaging.twilio.auth_token') ?: 'demo',
             'messaging.twilio.sms_from' => config('messaging.twilio.sms_from') ?: '+61400000000',
             'messaging.twilio.whatsapp_from' => config('messaging.twilio.whatsapp_from') ?: '+61400000000',
-            'messaging.voice.shared_number' => config('messaging.voice.shared_number') ?: '+61291234567', // phone lines can be turned on and tried
+            // Phone lines can be turned on and tried. Sprint 73.3: one of ACMA's mobile numbers for fiction, which no one owns.
+            'messaging.voice.shared_number' => config('messaging.voice.shared_number') ?: PrivateLines::FICTION[0],
             'settings.contracts.partner_email' => config('settings.contracts.partner_email') ?: 'contracts@wesgelong.example', // the contract bundle can be ordered (Sprint 17.1)
             'services.stripe.secret' => config('services.stripe.secret') ?: 'sk_demo',
             'services.stripe.key' => config('services.stripe.key') ?: 'pk_demo',
