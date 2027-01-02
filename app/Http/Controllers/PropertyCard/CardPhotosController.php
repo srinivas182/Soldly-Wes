@@ -4,6 +4,7 @@ namespace App\Http\Controllers\PropertyCard;
 
 use App\Domain\PropertyCard\Models\PropertyCard;
 use App\Domain\PropertyCard\Models\PropertyCardFile;
+use App\Domain\PropertyCard\Models\PropertyCardLink;
 use App\Domain\PropertyCard\PhotoSorter;
 use App\Domain\PropertyCard\PropertyCards;
 use App\Http\Controllers\Controller;
@@ -78,15 +79,19 @@ class CardPhotosController extends Controller
     /**
      * The photos waiting to be put in rooms, for the card page.
      *
-     * @return list<array{id: string, thumb: string, room: string|null, caption: string|null, note: string|null, label: bool, appliance: string|null, sorted: bool}>
+     * @return list<array{id: string, thumb: string, room: string|null, caption: string|null, note: string|null, label: bool, appliance: string|null, sorted: bool, from: string|null}>
      */
     public static function waiting(string $cardId): array
     {
+        $names = PropertyCardLink::query()->where('property_card_id', $cardId)->get()
+            ->mapWithKeys(fn (PropertyCardLink $l) => [$l->id => $l->name.' ('.strtolower(PropertyCardLink::ROLES[$l->role] ?? $l->role).')']);
+
         return array_values(PropertyCardFile::query()->where('property_card_id', $cardId)->where('kind', PropertyCardFile::UNSORTED)->orderBy('created_at')->orderBy('id')->get()
             ->map(fn (PropertyCardFile $f) => [
                 'id' => $f->id, 'thumb' => route('seller.property-card.file', ['card' => $cardId, 'file' => $f->id, 'size' => 'thumb']),
                 'room' => $f->suggested_room, 'caption' => $f->caption, 'note' => $f->note, 'label' => $f->shows_label, 'appliance' => $f->appliance,
                 'sorted' => $f->sorted_at !== null,
+                'from' => $f->added_by_link_id !== null ? ($names[$f->added_by_link_id] ?? 'a helper') : null, // Sprint 76.3
             ])->all());
     }
 }

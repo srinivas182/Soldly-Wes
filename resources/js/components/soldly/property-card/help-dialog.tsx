@@ -109,6 +109,14 @@ export function HelpDialog({
                                     >
                                         End it
                                     </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => router.post(`${base}/links/${l.id}/renew`, {}, { preserveScroll: true, preserveState: true })}
+                                        className="text-brand-ink font-semibold"
+                                        aria-label={`Send ${l.name} a new link (the old one stops working)`}
+                                    >
+                                        Send a new link
+                                    </button>
                                 </div>
                             </li>
                         ))}

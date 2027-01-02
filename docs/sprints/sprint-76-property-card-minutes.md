@@ -31,3 +31,13 @@ one (which ends the old one) so it is not misused.
 - 76.1: migration `2027_06_19_001200_property_card_photo_sorting`, `App\Domain\PropertyCard\PhotoSorter`,
   `CardPhotosController`, `photo-sorter.tsx` on the card page, captions and notes on the room page.
   Tests: `PhotoSortingTest` (3), `photo-sorter.test.tsx` (2).
+- 76.2: migration `2027_06_19_001300_property_card_appliance_value`, `App\Domain\PropertyCard\ApplianceValuer` (condition
+  from Like new to Not working; the photo, brand, model, year bought and price paid go to the AI with typical useful lives;
+  a range rounded to $10, never above the price paid, encrypted, dated), `ThingController::value` (JSON for the appliance
+  window), `value-estimate.tsx` in the appliance window. Tests: `ApplianceValueTest` (4), `value-estimate.test.tsx` (2).
+- 76.3: the Sprint 72.5 helper link already lets a photographer (no account, 1, 7 or 30 days, ended by the owner) add photos
+  room by room. Added: "Send all your photos at once" on the helper's page (8 at a time, AI-sorted, into the owner's
+  "Check where they go" list marked "From Sam Lee (photographer)"; up to 80 photos per link; the owner's check makes them
+  the owner's); `POST /card-help/{token}/photos/bulk` also works for photography platforms (multipart `photos[]`, JSON
+  reply) while the link is live; "Send a new link" ends the old link and makes a new one for the same person and rooms for
+  7 days. Tests: `PhotographerLinkTest` (3), `send-all-photos.test.tsx` (2).

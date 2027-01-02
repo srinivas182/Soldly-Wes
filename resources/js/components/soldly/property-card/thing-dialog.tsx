@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { FileText, Lock } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { type ThingValue, ValueEstimate } from '@/components/soldly/property-card/value-estimate';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
@@ -21,6 +22,10 @@ export interface Thing {
     pin_x: number | null;
     pin_y: number | null;
     receipt: string | null;
+    /** Sprint 76.2: its condition, today's estimated value and the photo it used. */
+    condition?: string | null;
+    value?: ThingValue | null;
+    photo?: string | null;
 }
 
 export type ThingDraft = Partial<Thing> & { name: string };
@@ -258,6 +263,15 @@ export function ThingDialog({
                             )}
                             {errors.receipt && <span className="text-brand-orange w-full text-xs">{errors.receipt}</span>}
                         </div>
+                    )}
+                    {thing && (
+                        <ValueEstimate
+                            base={base}
+                            thingId={thing.id}
+                            condition={thing.condition ?? null}
+                            value={thing.value ?? null}
+                            photo={thing.photo ?? null}
+                        />
                     )}
                 </div>
                 <DialogFooter className="gap-2 sm:justify-between">

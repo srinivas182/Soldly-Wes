@@ -27,6 +27,9 @@ final class PhotoSorter
     /** Photos that can wait unsorted at once. */
     public const MAX_WAITING = 80;
 
+    /** Photos one helper's link can send with "all at once" (Sprint 76.3). */
+    public const MAX_PER_LINK = 80;
+
     private const RULES = <<<'TXT'
 You sort the photos of one home (or business premises) into its rooms for the owner's private record of the property.
 For each photo, choose the room it shows: one of the card's rooms by its id, or, when none fits, "new:" followed by one of
@@ -52,12 +55,16 @@ TXT;
      * Stores up to BATCH uploaded photos as unsorted and asks the AI where each goes. Returns the stored files.
      *
      * @param  list<string>  $photos  the bytes of each photo
+     * @param  int|null  $linkId  the helper's link that sent them, if any
      * @return list<PropertyCardFile>
      *
      * @throws ValidationException
      */
-    public function add(PropertyCard $card, array $photos): array
+    public function add(PropertyCard $card, array $photos, ?int $linkId = null): array
     {
+        if ($linkId !== null && PropertyCardFile::query()->where('added_by_link_id', $linkId)->count() + count($photos) > self::MAX_PER_LINK) {
+            throw ValidationException::withMessages(['photos' => 'This link can send up to '.self::MAX_PER_LINK.' photos. Ask the owner for a new link to send more.']);
+        }
         $waiting = PropertyCardFile::query()->where('property_card_id', $card->id)->where('kind', PropertyCardFile::UNSORTED)->count();
         if ($waiting + count($photos) > self::MAX_WAITING) {
             throw ValidationException::withMessages(['photos' => 'Up to '.self::MAX_WAITING.' photos can wait to be sorted. Put these in their rooms first, then add more.']);
@@ -65,7 +72,11 @@ TXT;
         $stored = [];
         foreach (array_slice($photos, 0, self::BATCH) as $bytes) {
             try {
-                $stored[] = $this->files->storePhoto($card, $bytes, PropertyCardFile::UNSORTED);
+                $file = $this->files->storePhoto($card, $bytes, PropertyCardFile::UNSORTED);
+                if ($linkId !== null) { // a photographer's or helper's photos say who sent them (Sprint 76.3)
+                    $file->forceFill(['added_by_link_id' => $linkId])->save();
+                }
+                $stored[] = $file;
             } catch (\InvalidArgumentException $e) {
                 throw ValidationException::withMessages(['photos' => $e->getMessage()]);
             }
@@ -179,6 +190,7 @@ TXT;
                 }
                 $file->forceFill([
                     'kind' => 'photo',
+                    'added_by_link_id' => null, // the owner has checked them, so they are the owner's now
                     'property_card_room_id' => $room->id,
                     'position' => (int) PropertyCardFile::query()->where('property_card_room_id', $room->id)->max('position') + 1,
                     'caption' => self::clean($item['caption'] ?? $file->caption, 80),

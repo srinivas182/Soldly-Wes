@@ -27,6 +27,12 @@ use Illuminate\Support\Carbon;
  * @property float|null $pin_y
  * @property int|null $added_by_link_id
  * @property Carbon|null $warranty_told_at
+ * @property string|null $condition
+ * @property string|null $value_low
+ * @property string|null $value_high
+ * @property string|null $value_reason
+ * @property Carbon|null $valued_at
+ * @property string|null $photo_file_id
  */
 class PropertyCardThing extends Model
 {
@@ -35,11 +41,13 @@ class PropertyCardThing extends Model
     protected $touches = ['card'];
 
     protected $fillable = ['property_card_id', 'property_card_room_id', 'name', 'brand', 'model', 'power', 'price', 'bought_on', 'warranty_until',
-        'serial', 'receipt_file_id', 'stays', 'pin_file_id', 'pin_x', 'pin_y', 'added_by_link_id'];
+        'serial', 'receipt_file_id', 'stays', 'pin_file_id', 'pin_x', 'pin_y', 'added_by_link_id',
+        'condition', 'value_low', 'value_high', 'value_reason', 'valued_at', 'photo_file_id']; // Sprint 76.2
 
     protected function casts(): array
     {
-        return ['price' => 'encrypted', 'serial' => 'encrypted', 'bought_on' => 'date', 'warranty_until' => 'date', 'stays' => 'boolean', 'warranty_told_at' => 'datetime',
+        return ['value_low' => 'encrypted', 'value_high' => 'encrypted', 'value_reason' => 'encrypted', 'valued_at' => 'datetime',
+            'price' => 'encrypted', 'serial' => 'encrypted', 'bought_on' => 'date', 'warranty_until' => 'date', 'stays' => 'boolean', 'warranty_told_at' => 'datetime',
             'pin_x' => 'float', 'pin_y' => 'float'];
     }
 

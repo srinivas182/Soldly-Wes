@@ -3,6 +3,7 @@ import { Camera, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { Swatches } from '@/components/soldly/property-card/parts';
+import { SendAllPhotos } from '@/components/soldly/property-card/send-all-photos';
 import { SimplePage } from '@/components/soldly/simple-page';
 import { Button } from '@/components/ui/button';
 import { type SharedData } from '@/types';
@@ -52,7 +53,9 @@ export default function Help({ link, address, rooms, choices }: HelpProps) {
                     {flash.status}
                 </p>
             )}
-            <div className="mt-5 space-y-4">
+            <SendAllPhotos token={link.token} name={link.name} />
+            <h2 className="mt-6 text-lg font-bold">Or room by room</h2>
+            <div className="mt-3 space-y-4">
                 {rooms.map((r) => (
                     <HelpRoomCard key={r.id} room={r} base={base} choices={choices} />
                 ))}

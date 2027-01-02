@@ -49,6 +49,18 @@ class HelpLinkController extends Controller
         return back()->with('status', 'The link has ended.');
     }
 
+    /** "Send a new link" (Sprint 76.3): the old link ends, a new one for the same person and rooms works for 7 days. */
+    public function renew(Request $request, string $card, int $link): RedirectResponse
+    {
+        $card = $this->card($request, $card);
+        $row = PropertyCardLink::query()->where('property_card_id', $card->id)->whereKey($link)->first();
+        abort_if($row === null, 404);
+        $this->helpers->end($row);
+        $this->helpers->make($card, $row->name, $row->role, $row->room_ids, 7);
+
+        return back()->with('status', 'A new link is ready for '.$row->name.'. The old one no longer works.');
+    }
+
     public function keep(Request $request, string $card): RedirectResponse
     {
         $card = $this->card($request, $card);

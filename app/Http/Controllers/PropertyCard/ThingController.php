@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\PropertyCard;
 
+use App\Domain\PropertyCard\ApplianceValuer;
 use App\Domain\PropertyCard\CardChoices;
 use App\Domain\PropertyCard\CardFiles;
 use App\Domain\PropertyCard\Models\PropertyCard;
@@ -11,6 +12,7 @@ use App\Domain\PropertyCard\Models\PropertyCardThing;
 use App\Domain\PropertyCard\PropertyCards;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -144,6 +146,24 @@ class ThingController extends Controller
         return $row;
     }
 
+    /** "What is it worth today?" (Sprint 76.2): AI estimates from the photo, condition and year bought. */
+    public function value(Request $request, string $card, int $thing, ApplianceValuer $valuer): RedirectResponse|JsonResponse
+    {
+        $card = $this->card($request, $card);
+        $row = $this->thing($card, $thing);
+        $data = $request->validate([
+            'condition' => ['required', Rule::in(ApplianceValuer::CONDITIONS)],
+            'photo' => ['nullable', 'file', 'image', 'max:20480'],
+        ], ['condition.required' => 'Choose its condition first.']);
+        $photo = $request->file('photo');
+        $valuer->estimate($card, $row, $data['condition'], $photo !== null ? (string) file_get_contents($photo->getRealPath()) : null);
+        if ($request->expectsJson()) { // the appliance window shows the estimate without closing
+            return response()->json(['thing' => self::payload($row->refresh(), $card->id)]);
+        }
+
+        return back()->with('status', 'Value estimated');
+    }
+
     /**
      * What the pages show of one appliance; the serial only to say it is saved, never in a list.
      *
@@ -156,6 +176,13 @@ class ThingController extends Controller
             'price' => $t->price !== null ? (float) $t->price : null, 'bought_on' => $t->bought_on?->format('Y-m'), 'warranty_until' => $t->warranty_until?->toDateString(),
             'serial' => $t->serial, 'stays' => $t->stays, 'pin_file_id' => $t->pin_file_id, 'pin_x' => $t->pin_x, 'pin_y' => $t->pin_y,
             'receipt' => $t->receipt_file_id !== null ? route('seller.property-card.file', ['card' => $cardId, 'file' => $t->receipt_file_id, 'size' => 'original']) : null,
+            // Sprint 76.2: the estimate of today's value, and the photo it used
+            'condition' => $t->condition,
+            'value' => $t->valued_at === null ? null : [
+                'low' => (int) $t->value_low, 'high' => (int) $t->value_high, 'reason' => $t->value_reason,
+                'at' => $t->valued_at->copy()->setTimezone('Australia/Sydney')->format('j M Y'),
+            ],
+            'photo' => $t->photo_file_id !== null ? route('seller.property-card.file', ['card' => $cardId, 'file' => $t->photo_file_id, 'size' => 'thumb']) : null,
         ];
     }
 }
