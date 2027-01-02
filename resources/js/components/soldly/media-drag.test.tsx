@@ -58,6 +58,11 @@ describe('Drag photos into place (Sprint 75.1)', () => {
         expect(screen.getByRole('button', { name: 'Move photo 2 earlier' })).toBeInTheDocument();
     });
 
+    it('switches off the browser’s own image dragging, which would cancel ours', () => {
+        render(<MediaManager {...props} media={[photo(1), photo(2)]} />);
+        expect(screen.getByAltText('Photo 1')).toHaveAttribute('draggable', 'false');
+    });
+
     it('offers no dragging with one photo', () => {
         render(<MediaManager {...props} media={[photo(1)]} />);
         expect(screen.queryByRole('img', { name: /Drag to move/ })).toBeNull();
