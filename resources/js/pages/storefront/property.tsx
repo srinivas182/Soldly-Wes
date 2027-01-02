@@ -87,7 +87,7 @@ export interface PropertyPageData extends PropertyCardData {
     offers_open?: boolean;
     assistant?: boolean;
     seller_phone: string | null;
-    phone_line?: { number: string; tel: string; code: string | null; private?: boolean; texts?: boolean } | null;
+    phone_line?: { number: string; tel: string; code: string | null; private?: boolean; texts?: boolean; sms?: string } | null;
     suburb_id: number | null;
     contact?: ListingContact | null;
     similar?: PropertyCardData[];

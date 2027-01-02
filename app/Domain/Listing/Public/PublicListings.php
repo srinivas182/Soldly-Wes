@@ -247,7 +247,9 @@ class PublicListings
             'phone_line' => ($line = ListingPhoneLine::query()->where('listing_id', $listing->id)->where('status', 'active')->first()) !== null
                 ? ['number' => Phone::display($line->number), 'tel' => $line->number.($line->code !== null ? ',,,'.$line->code : ''), 'code' => $line->code,
                     // Sprint 71.10: a private seller's number puts the call through to the owner; texts only on a number of its own.
-                    'private' => $line->mode === 'private', 'texts' => $line->mode === 'private' && $line->kind === 'dedicated'] : null,
+                    // Sprint 73.2: the shared number takes texts too, starting with the listing's code (filled in on the phone).
+                    'private' => $line->mode === 'private', 'texts' => $line->mode === 'private',
+                    'sms' => $line->number.($line->code !== null ? '?&body='.rawurlencode($line->code.' ') : '')] : null,
             'suburb_id' => $listing->suburb_id,
             'updated_at' => $listing->updated_at?->toIso8601String(),
             // Sprint 51.4: who is selling it, and similar homes, for a complete listing page.

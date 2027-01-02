@@ -50,14 +50,21 @@ describe('PrivateNumber (Sprint 71.5)', () => {
         render(<PrivateNumber listingId="l1" data={{ ...base, consented: true, number: '0491 570 156', texts: true, can_try: true }} />);
         expect(screen.getByText('0491 570 156')).toBeInTheDocument();
         expect(screen.getByText(/press 1 to take the call/)).toBeInTheDocument();
-        expect(screen.getByText(/Reply to the text to answer the buyer from this number/)).toBeInTheDocument();
+        expect(screen.getByText(/Buyer texts arrive in your inbox, and we tell you by email. Reply there/)).toBeInTheDocument();
+        // Sprint 73.2: texts on the seller's mobile too, if they choose.
+        fireEvent.click(screen.getByLabelText(/Also send buyer texts to my mobile/));
+        expect(routerPost).toHaveBeenCalledWith('/seller/listings/l1/private-number/forward', { on: true }, { preserveScroll: true });
         fireEvent.click(screen.getByRole('button', { name: 'Try it: a test buyer texts this number' }));
         expect(routerPost).toHaveBeenCalledWith('/seller/listings/l1/private-number/try', {}, { preserveScroll: true });
     });
 
-    it('says calls only on the shared number', () => {
-        render(<PrivateNumber listingId="l1" data={{ ...base, consented: true, number: '02 9123 4567, code 1234', texts: false }} />);
-        expect(screen.getByText('Buyers can call this number. Texts come through once your listing has a number of its own.')).toBeInTheDocument();
+    it('explains the code on the shared number, for calls and texts (Sprint 73.2)', () => {
+        render(<PrivateNumber listingId="l1" data={{ ...base, consented: true, number: '0480 111 222, code 1234', code: '1234', texts: true }} />);
+        expect(
+            screen.getByText(
+                'Buyers call this number and key in code 1234, or text it starting with 1234. A buyer who has called or texted before goes straight through.',
+            ),
+        ).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: /Try it/ })).not.toBeInTheDocument();
     });
 

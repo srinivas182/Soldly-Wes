@@ -72,3 +72,12 @@ Seller's minutes on Plivo come from the seller's leg's call record. HQ > Integra
 both shared numbers, Plivo keys, application and compliance ID; Test checks every provider with keys. The demo lets
 HQ's Test read Plivo's account (GET only). HQ's costs use each line's provider's prices. Agencies' AI lines and
 agents' own numbers stay on Twilio. Tests: PlivoProviderTest (6), IntegrationsTest (private numbers).
+
+**73.2.** Texts to a provider's shared number: "4821 ..." (also "4821: ...") goes to that listing; without a code, the
+listing this buyer last called or texted on that number in the last 60 days (`phone_line_buyers`); the seller's own
+text goes to their listing's last buyer; anyone else is asked once a day to start with the code. Returning callers
+skip the code on the shared number. Buyer texts go to the seller's inbox (email and app notice) and to their mobile
+only if they tick "Also send buyer texts to my mobile" (`forward_texts`, off by default). Inbox replies go from the
+listing's number at its provider. Texts in and out are counted apart for HQ's cost. The listing page's "Text" button
+fills in the code. A seller over their monthly texts is told whether or not texts go to their mobile. Website line
+(sprint 71) updated. Tests: SharedNumberTest (6); PrivateNumberTest and PlivoProviderTest updated.

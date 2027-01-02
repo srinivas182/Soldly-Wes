@@ -8,6 +8,7 @@ use App\Domain\Messaging\MessageUsage;
 use App\Domain\Messaging\Segments;
 use App\Domain\Messaging\SmsRules;
 use App\Domain\Messaging\TwilioClient;
+use App\Domain\Voice\PrivateLines;
 use App\Support\Brand;
 use RuntimeException;
 
@@ -31,7 +32,11 @@ class SmsChannel implements MessageChannel
         $segments = Segments::count($body);
         $this->usage->ensureAllowed($conversation, $segments);
 
-        $sent = $this->twilio->send(['To' => (string) $contact->mobile, 'From' => app(AgentNumbers::class)->from($message), 'Body' => $body]);
+        // Sprint 73.2: a private seller's reply goes from the listing's private number, so the buyer's answer comes back to it.
+        $line = app(PrivateLines::class)->lineFor($conversation);
+        $sent = $line !== null
+            ? ['sid' => app(PrivateLines::class)->reply($line, (string) $contact->mobile, $body)]
+            : $this->twilio->send(['To' => (string) $contact->mobile, 'From' => app(AgentNumbers::class)->from($message), 'Body' => $body]);
         $this->usage->record($conversation, 'sms', $segments);
         $message->forceFill(['meta' => [...($message->meta ?? []), 'segments' => $segments]])->save();
 

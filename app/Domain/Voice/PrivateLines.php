@@ -6,6 +6,7 @@ use App\Domain\Billing\Models\Order;
 use App\Domain\Contact\Phone;
 use App\Domain\Demo\Demo;
 use App\Domain\Inbox\Inbox;
+use App\Domain\Inbox\Models\Conversation;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
 use App\Domain\Marketing\Models\SellerPackage;
@@ -14,9 +15,11 @@ use App\Domain\Messaging\SmsRules;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Voice\Models\ListingPhoneLine;
 use App\Domain\Voice\Notifications\PrivateNumberLimitReached;
+use App\Domain\Voice\Providers\PhoneProvider;
 use App\Domain\Voice\Providers\PhoneProviders;
 use App\Models\User;
 use App\Support\Brand;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -96,7 +99,7 @@ class PrivateLines
     /**
      * What the seller sees about their private number (Studio and My sale).
      *
-     * @return array{consented: bool, notice_url: string, number: string|null, texts: bool, has_mobile: bool, minutes_limit: int, texts_limit: int, can_try: bool, live: bool, minutes_used: int|null, texts_used: int|null, top_up: array{name: string, price_cents: int, minutes: int, texts: int, url: string}|null}|null
+     * @return array{consented: bool, notice_url: string, number: string|null, texts: bool, code: string|null, forward_texts: bool, has_mobile: bool, minutes_limit: int, texts_limit: int, can_try: bool, live: bool, minutes_used: int|null, texts_used: int|null, top_up: array{name: string, price_cents: int, minutes: int, texts: int, url: string}|null}|null
      */
     public function panel(Listing $listing): ?array
     {
@@ -110,7 +113,9 @@ class PrivateLines
             'consented' => $listing->privacy_consent_at !== null,
             'notice_url' => route('legal.privacy').'#private-numbers',
             'number' => $line?->display(),
-            'texts' => $line !== null && $line->kind === 'dedicated',
+            'texts' => $line !== null, // Sprint 73.2: the shared number takes texts too, starting with the code
+            'code' => $line?->code,
+            'forward_texts' => (bool) $line?->forward_texts,
             'has_mobile' => Phone::isMobile(Phone::normalise(User::query()->find($listing->seller_id)?->phone)),
             'minutes_limit' => $line !== null ? $line->minutes_limit : (int) ($listing->package->line_minutes_month ?? 60),
             'texts_limit' => $line !== null ? (int) ($line->texts_limit ?? 0) : (int) ($listing->package->line_texts_month ?? 100),
@@ -151,6 +156,7 @@ class PrivateLines
         $buyer = Phone::normalise($from);
         if ($buyer !== null && $buyer !== $line->transfer_to) {
             $line->forceFill(['last_buyer' => $buyer])->save();
+            $this->remember($line, $buyer); // Sprint 73.2: next time, no code
         }
         if ($line->minutesLeft() <= 0) {
             $this->tellLimit($line, 'minutes');
@@ -190,8 +196,9 @@ class PrivateLines
     }
 
     /**
-     * A text to the private number. From a buyer: sent on to the seller with the address in front. From the seller:
-     * sent to the last buyer who called or texted. Always logged in the inbox; over the monthly limit, the inbox only.
+     * A text to the private number. From a buyer: in the seller's inbox (they are told by email and in the app), and
+     * (Sprint 73.2) on the seller's phone too only if they chose that. From the seller: sent to the last buyer who
+     * called or texted. Over the monthly limit, the inbox only.
      */
     public function text(ListingPhoneLine $line, string $from, string $body, VoiceAgent $agent): void
     {
@@ -220,16 +227,129 @@ class PrivateLines
         }
 
         $line->forceFill(['last_buyer' => $mobile])->save();
+        $this->remember($line, $mobile);
         $this->note($line, $agent, $mobile, $body);
-        ListingPhoneLine::query()->whereKey($line->id)->increment('texts_used', Segments::count($body));
+        ListingPhoneLine::query()->whereKey($line->id)->incrementEach(['texts_used' => Segments::count($body), 'texts_in' => Segments::count($body)]);
         if (SmsRules::isStop($body) || ! in_array($listing->status, [ListingStatus::Active, ListingStatus::UnderOffer], true)) {
             return;
         }
-        if ($this->underLimit($line->refresh())) {
-            $this->send($line, (string) $line->transfer_to, Brand::name().": buyer about {$street}: ".$body.' (Reply to this text to answer them.)');
-        } else {
-            $this->tellLimit($line, 'texts');
+        if (! $this->underLimit($line->refresh())) {
+            $this->tellLimit($line, 'texts'); // told once, whether or not texts go to their mobile
+
+            return;
         }
+        if ($line->forward_texts) { // Sprint 73.2: otherwise the inbox only; the seller replies from there
+            $this->send($line, (string) $line->transfer_to, Brand::name().": buyer about {$street}: ".$body.' (Reply to this text to answer them.)');
+        }
+    }
+
+    /**
+     * Sprint 73.2: a text to a provider's shared number. "4821 Is it still for sale?" goes to the listing with code
+     * 4821; without a code, to the listing this buyer last called or texted on this number; the seller's own text goes
+     * to their listing's last buyer. Otherwise the buyer is asked, once a day, to start with the listing's code.
+     */
+    public function sharedText(PhoneProvider $provider, string $to, string $from, string $body, VoiceAgent $agent): void
+    {
+        $number = (string) $provider->sharedNumber();
+        $mobile = Phone::normalise($from);
+        if ($mobile === null || trim($body) === '') {
+            return;
+        }
+        $line = null;
+        if (preg_match('/^\s*(\d{4})(?:\b|(?=\D))[\s:,.\-]*(.*)$/su', $body, $m) === 1) {
+            $line = $this->lines->findByNumber($number, $m[1]);
+            if ($line !== null && $line->mode === 'private') {
+                $body = trim($m[2]) !== '' ? trim($m[2]) : $m[1];
+            } else {
+                $line = null;
+            }
+        }
+        $line ??= ListingPhoneLine::query()->with('listing')->where('number', $number)->where('mode', 'private')->where('status', 'active')->where('transfer_to', $mobile)
+            ->orderByDesc('updated_at')->first(); // the seller replying from their phone
+        $line ??= $this->returning($number, $mobile);
+        if ($line === null) {
+            if (cache()->add('shared-code-asked:'.$number.':'.$mobile, true, now()->addDay())) {
+                try {
+                    $provider->sendText($mobile, $number, Brand::name().': thanks for your text. Please start it with the 4-digit code shown on the listing, for example: 4821 Is it still for sale?');
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            }
+
+            return;
+        }
+        $this->text($line, $mobile, $body, $agent);
+    }
+
+    /** Sprint 73.2: this buyer called or texted this listing on this number; next time no code is needed. */
+    public function remember(ListingPhoneLine $line, string $buyer): void
+    {
+        $buyer = Phone::normalise($buyer);
+        if ($buyer === null || $buyer === $line->transfer_to) {
+            return;
+        }
+        DB::table('phone_line_buyers')->upsert([['listing_phone_line_id' => $line->id, 'number' => $line->number, 'buyer' => $buyer, 'last_at' => now()]],
+            ['listing_phone_line_id', 'buyer'], ['last_at', 'number']);
+    }
+
+    /** Sprint 73.2: the live listing this buyer last called or texted on this (shared) number, in the last 60 days. */
+    public function returning(string $number, string $buyer): ?ListingPhoneLine
+    {
+        $number = Phone::normalise($number) ?? $number;
+        $buyer = Phone::normalise($buyer) ?? $buyer;
+        $id = DB::table('phone_line_buyers')->join('listing_phone_lines', 'listing_phone_lines.id', '=', 'phone_line_buyers.listing_phone_line_id')
+            ->where('phone_line_buyers.number', $number)->where('phone_line_buyers.buyer', $buyer)->where('phone_line_buyers.last_at', '>=', now()->subDays(60))
+            ->where('listing_phone_lines.status', 'active')->where('listing_phone_lines.mode', 'private')
+            ->orderByDesc('phone_line_buyers.last_at')->value('listing_phone_lines.id');
+
+        return $id !== null ? ListingPhoneLine::query()->with('listing')->whereKey((int) $id)->first() : null;
+    }
+
+    /** Sprint 73.2: the private number a seller's conversation with a buyer belongs to, for replies from the inbox. */
+    public function lineFor(?Conversation $conversation): ?ListingPhoneLine
+    {
+        if ($conversation === null || $conversation->owner_user_id === null || $conversation->listing_id === null) {
+            return null;
+        }
+
+        return ListingPhoneLine::query()->where('listing_id', $conversation->listing_id)->where('mode', 'private')->where('status', 'active')->first();
+    }
+
+    /** Sprint 73.2: a reply the seller wrote in the inbox, from the listing's number, so the buyer's answer comes back. */
+    public function reply(ListingPhoneLine $line, string $to, string $body): string
+    {
+        $sid = $this->providers->forLine($line)->sendText($to, $this->from($line), $body);
+        ListingPhoneLine::query()->whereKey($line->id)->incrementEach(['texts_used' => Segments::count($body), 'texts_out' => Segments::count($body)]);
+        $this->remember($line, $to);
+
+        return $sid;
+    }
+
+    /** Sprint 73.2: the seller chooses whether buyer texts also go to their phone. */
+    public function forwardTexts(Listing $listing, bool $on, User $by): void
+    {
+        $line = $this->lines->for($listing);
+        if ($line === null || $line->mode !== 'private') {
+            throw ValidationException::withMessages(['forward' => 'Your listing has no private number yet.']);
+        }
+        $line->forceFill(['forward_texts' => $on])->save();
+        $this->audit->log('phone_line.forward_texts', $listing, [], ['on' => $on], $by);
+    }
+
+    public function forwarding(Listing $listing): bool
+    {
+        return (bool) $this->lines->for($listing)?->forward_texts;
+    }
+
+    /** The number texts go from: the listing's own, or its provider's shared number. */
+    private function from(ListingPhoneLine $line): string
+    {
+        if ($line->kind === 'dedicated') {
+            return $line->number;
+        }
+        $provider = $this->providers->forLine($line);
+
+        return (string) ($provider->sharedNumber() ?? config('messaging.twilio.sms_from'));
     }
 
     /**
@@ -263,7 +383,7 @@ class PrivateLines
         $number = $line->kind === 'dedicated' ? (float) ($c['number_month'] ?? 0) : 0.0;
         $received = ceil($line->seconds_used / 60) * (float) ($c['receive_minute'] ?? 0);
         $forwarded = ceil($line->forwarded_seconds / 60) * (float) ($c['forward_minute'] ?? 0);
-        $texts = $line->texts_used * ((float) ($c['text_out'] ?? 0) + (float) ($c['text_in'] ?? 0)); // each one in and sent on
+        $texts = $line->texts_in * (float) ($c['text_in'] ?? 0) + $line->texts_out * (float) ($c['text_out'] ?? 0); // Sprint 73.2: counted apart
 
         return round($number + $received + $forwarded + $texts, 2);
     }
@@ -273,7 +393,7 @@ class PrivateLines
     {
         if ($line->period_starts_at === null || $line->period_starts_at->lt(now()->subMonth())) {
             $package = $line->listing?->package;
-            $line->forceFill(['seconds_used' => 0, 'forwarded_seconds' => 0, 'texts_used' => 0, 'period_starts_at' => now(), 'limit_told_at' => null,
+            $line->forceFill(['seconds_used' => 0, 'forwarded_seconds' => 0, 'texts_used' => 0, 'texts_in' => 0, 'texts_out' => 0, 'period_starts_at' => now(), 'limit_told_at' => null,
                 ...($package !== null ? ['minutes_limit' => (int) $package->line_minutes_month, 'texts_limit' => (int) $package->line_texts_month] : [])])->save();
         }
     }
@@ -362,10 +482,8 @@ class PrivateLines
     private function send(ListingPhoneLine $line, string $to, string $body): void
     {
         try {
-            $provider = $this->providers->forLine($line);
-            $from = $line->kind === 'dedicated' ? $line->number : ($provider->key() === 'plivo' ? (string) $provider->sharedNumber() : (string) config('messaging.twilio.sms_from'));
-            $provider->sendText($to, $from, $body);
-            ListingPhoneLine::query()->whereKey($line->id)->increment('texts_used', Segments::count($body));
+            $this->providers->forLine($line)->sendText($to, $this->from($line), $body);
+            ListingPhoneLine::query()->whereKey($line->id)->incrementEach(['texts_used' => Segments::count($body), 'texts_out' => Segments::count($body)]);
         } catch (Throwable $e) {
             report($e);
         }

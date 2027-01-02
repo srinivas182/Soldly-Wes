@@ -13,6 +13,7 @@ use App\Domain\Messaging\SmsRules;
 use App\Domain\Messaging\TwilioClient;
 use App\Domain\Voice\PhoneLines;
 use App\Domain\Voice\PrivateLines;
+use App\Domain\Voice\Providers\PhoneProviders;
 use App\Domain\Voice\Providers\PlivoProvider;
 use App\Domain\Voice\Providers\TwilioProvider;
 use App\Domain\Voice\VoiceAgent;
@@ -70,6 +71,14 @@ class TwilioController extends Controller
         }
         if ($channel === 'whatsapp') {
             (clone $contacts)->update(['whatsapp_last_inbound_at' => now(), 'updated_at' => now()]);
+        }
+
+        // Sprint 73.2: a text to a provider's shared number: the listing by its code, or the buyer's last listing there.
+        $sharing = $channel === 'sms' ? app(PhoneProviders::class)->sharing($text['to']) : null;
+        if ($sharing !== null) {
+            app(PrivateLines::class)->sharedText($sharing, $text['to'], $mobile, $body, app(VoiceAgent::class));
+
+            return $this->twiml();
         }
 
         // Sprint 71.5: a text to a private seller's number goes on to the seller (or, from the seller, to the buyer).

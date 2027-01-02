@@ -97,7 +97,7 @@ class PrivateNumberTest extends TestCase
         // Sprint 71.10: the private number is what buyers see, for calls and, on a number of its own, texts.
         $this->line($listing);
         $page = app(PublicListings::class)->page($listing->refresh());
-        $this->assertSame(['number' => '0481 000 222', 'tel' => '+61481000222', 'code' => null, 'private' => true, 'texts' => true], $page['phone_line']);
+        $this->assertSame(['number' => '0481 000 222', 'tel' => '+61481000222', 'code' => null, 'private' => true, 'texts' => true, 'sms' => '+61481000222'], $page['phone_line']);
     }
 
     public function test_the_seller_agrees_first_and_the_number_is_set_up_when_the_listing_goes_live(): void
@@ -164,7 +164,7 @@ class PrivateNumberTest extends TestCase
     public function test_texts_go_both_ways_with_the_address_in_front_and_stop_at_the_monthly_limit(): void
     {
         $listing = $this->listing();
-        $line = $this->line($listing);
+        $line = $this->line($listing, ['forward_texts' => true]); // Sprint 73.2: the seller chose texts on their mobile too
 
         $this->twilio('/webhooks/twilio/messages', ['To' => '+61481000222', 'From' => '+61499000333', 'Body' => 'Is it still for sale?', 'MessageSid' => 'SMa'])->assertOk();
         Http::assertSent(fn (HttpRequest $r) => str_contains($r->url(), '/Messages.json') && $r['To'] === '+61412000111' && $r['From'] === '+61481000222'
@@ -187,9 +187,9 @@ class PrivateNumberTest extends TestCase
 
     public function test_hq_sees_each_numbers_use_and_cost_and_sets_the_limits(): void
     {
-        $line = $this->line($this->listing(), ['seconds_used' => 600, 'forwarded_seconds' => 300, 'texts_used' => 20]);
-        // US$8.25 number + 10 min x $0.01 + 5 min x $0.075 + 20 texts x ($0.0515 + $0.0075)
-        $this->assertSame(round(8.25 + 0.10 + 0.375 + 20 * 0.059, 2), PrivateLines::cost($line));
+        $line = $this->line($this->listing(), ['seconds_used' => 600, 'forwarded_seconds' => 300, 'texts_used' => 20, 'texts_in' => 12, 'texts_out' => 8]);
+        // US$8.25 number + 10 min x $0.01 + 5 min x $0.075 + 12 texts in x $0.0075 + 8 out x $0.0515 (Sprint 73.2: counted apart)
+        $this->assertSame(round(8.25 + 0.10 + 0.375 + 12 * 0.0075 + 8 * 0.0515, 2), PrivateLines::cost($line));
 
         $admin = User::factory()->superAdmin()->withTwoFactor()->create();
         $this->actingAs($admin)->get('/admin/private-selling/numbers')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
@@ -216,6 +216,11 @@ class PrivateNumberTest extends TestCase
         $this->assertNotNull($line);
         $this->assertContains($line->number, PrivateLines::FICTION);
 
+        // Sprint 73.2: the inbox only, until the seller chooses texts on their mobile too.
+        $this->actingAs($this->seller)->post("/seller/listings/{$listing->public_id}/private-number/try")->assertSessionHas('status', 'A test buyer texted your private number. See it in your inbox.');
+        Http::assertNothingSent();
+        $this->assertTrue(Message::query()->where('body', 'Hi, is the home still for sale? Could I see it on Saturday morning?')->exists());
+        $this->actingAs($this->seller)->post("/seller/listings/{$listing->public_id}/private-number/forward", ['on' => true])->assertSessionHas('status', 'Buyer texts now also come to your mobile.');
         $this->actingAs($this->seller)->post("/seller/listings/{$listing->public_id}/private-number/try")->assertSessionHasNoErrors();
         Http::assertSent(fn (HttpRequest $r) => ($r['To'] ?? null) === '+61412000111' && str_contains((string) $r['Body'], 'buyer about 7 Elm Court'));
     }
