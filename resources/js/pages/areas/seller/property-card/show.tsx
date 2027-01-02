@@ -7,6 +7,7 @@ import { HelpDialog, type HelpLink } from '@/components/soldly/property-card/hel
 import { AgentBanner, type CardHolder, YourAgent } from '@/components/soldly/property-card/holder';
 import { ListingDialog } from '@/components/soldly/property-card/listing-dialog';
 import { ProgressRing, RoomTile } from '@/components/soldly/property-card/parts';
+import { PhotoSorter, type WaitingPhoto } from '@/components/soldly/property-card/photo-sorter';
 import { SreDialog, type SreState } from '@/components/soldly/property-card/sre-dialog';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -63,6 +64,9 @@ interface ShowProps {
     helperDays?: number[];
     drafts?: { id: string; address: string }[];
     cardPhotos?: { id: string; thumb: string }[];
+    /** Sprint 76.1: photos waiting to be put in rooms, and whether AI sorts them. */
+    waiting?: WaitingPhoto[];
+    sorter?: boolean;
     holder?: CardHolder | null;
     sre?: SreState | null;
     yourAgent?: { name: string | null; agency: string | null } | null;
@@ -91,6 +95,8 @@ export default function PropertyCardShow({
     helperDays = [1, 7, 30],
     drafts = [],
     cardPhotos = [],
+    waiting = [],
+    sorter = false,
     holder = null,
     yourAgent = null,
     sre = null,
@@ -208,6 +214,16 @@ export default function PropertyCardShow({
                 <p className="bg-brand-mint text-brand-green-dark mt-3 rounded-2xl p-3.5 text-sm font-semibold">
                     Your card is complete. Check it once a year.
                 </p>
+            )}
+
+            {!holder && (
+                <PhotoSorter
+                    base={base}
+                    rooms={rooms.map((r) => ({ id: r.id, label: r.label }))}
+                    roomKinds={roomKinds}
+                    waiting={waiting}
+                    ai={sorter}
+                />
             )}
 
             <div className="mt-6 mb-3 flex flex-wrap items-baseline justify-between gap-2">

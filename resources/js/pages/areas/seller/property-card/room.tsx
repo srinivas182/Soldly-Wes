@@ -43,7 +43,7 @@ export interface RoomData {
 interface RoomProps {
     card: { id: string; short: string; category: string; shell?: 'seller' | 'agent' | 'agency' };
     room: RoomData;
-    photos: { id: string; large: string; thumb: string; added_by?: string | null }[];
+    photos: { id: string; large: string; thumb: string; added_by?: string | null; caption?: string | null; note?: string | null }[];
     things?: (Thing & { added_by?: string | null })[];
     place: { at: number; of: number; prev: number | null; next: number | null };
     choices: {
@@ -304,6 +304,13 @@ export default function PropertyCardRoom({ card, room, photos, things = [], plac
                             </button>
                         )}
                     </div>
+                    {/* Sprint 76.1: the caption and notes from "Add all your photos" */}
+                    {(shown?.caption || shown?.note) && (
+                        <div className="mt-2 text-sm">
+                            {shown.caption && <p className="font-semibold">{shown.caption}</p>}
+                            {shown.note && <p className="text-brand-muted">{shown.note}</p>}
+                        </div>
+                    )}
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                         {photos.map((p, i) => (
                             <button

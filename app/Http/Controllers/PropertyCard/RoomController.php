@@ -53,6 +53,7 @@ class RoomController extends Controller
                 'added_by' => $f->added_by_link_id !== null ? ($names[$f->added_by_link_id] ?? 'a helper') : null,
                 'large' => route('seller.property-card.file', ['card' => $card->id, 'file' => $f->id, 'size' => 'large']),
                 'thumb' => route('seller.property-card.file', ['card' => $card->id, 'file' => $f->id, 'size' => 'thumb']),
+                'caption' => $f->caption, 'note' => $f->note, // Sprint 76.1
             ])->values(),
             'things' => $card->things()->where('property_card_room_id', $room->id)->get()->map(fn ($t) => [...ThingController::payload($t, $card->id), 'added_by' => $t->added_by_link_id !== null ? ($names[$t->added_by_link_id] ?? 'a helper') : null])->values(),
             'place' => ['at' => $at + 1, 'of' => count($ids), 'prev' => $ids[$at - 1] ?? null, 'next' => $ids[$at + 1] ?? null],
