@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { AlertTriangle, Check, CheckCircle2, ChevronLeft, ChevronRight, Lock } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2, ChevronLeft, ChevronRight, ImagePlus, Lock, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { AiDraft } from '@/components/soldly/ai-draft';
@@ -304,14 +304,14 @@ export default function Studio({
     const [values, setValues] = useState(initial.values);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error' | 'stale'>('idle');
-    // Sprint 74 (Wes, 2 Jan 2027): a new seller listing opens on the photos, where AI can draft the rest from them.
-    const [step, setStep] = useState(() => {
-        if (area !== 'seller' || !initial.ai?.available || initial.photos > 0 || initial.values.headline || initial.values.description) {
-            return 0;
+    // QA, 2 Jan 2027 (Srini agreed): every listing opens on page 1; a new seller listing shows "Let AI write your listing" there.
+    const [step, setStep] = useState(0);
+    const [aiStartHidden, setAiStartHidden] = useState(() => {
+        try {
+            return window.localStorage.getItem(`ai-start-skipped:${initial.id}`) === '1';
+        } catch {
+            return false;
         }
-        const keys = initial.sections.map((s) => s.key);
-        const wordsIndex = keys.indexOf('words');
-        return wordsIndex < 0 ? keys.length : wordsIndex;
     });
     const pending = useRef<Record<string, Value>>({});
     const aiFields = useRef<Set<string>>(new Set());
@@ -549,6 +549,53 @@ export default function Studio({
                             )}
                         </p>
                     </div>
+
+                    {step === 0 &&
+                        area === 'seller' &&
+                        listing.ai?.available &&
+                        !aiStartHidden &&
+                        media.filter((m) => m.type === 'photo').length === 0 &&
+                        !values.headline &&
+                        !values.description && (
+                            <section
+                                aria-labelledby="ai-start-title"
+                                className="from-brand-mint/60 border-brand-line mb-6 rounded-2xl border bg-gradient-to-br to-white p-5"
+                            >
+                                <h3 id="ai-start-title" className="flex items-center gap-2 text-lg font-semibold">
+                                    <Sparkles className="size-5" aria-hidden="true" /> Let AI write your listing
+                                </h3>
+                                <p className="mt-1 max-w-xl text-sm">
+                                    Add your photos and AI writes the headline, the description and the features from them, in 30 seconds to a minute.
+                                    You check everything before it goes anywhere.
+                                </p>
+                                <div className="mt-3 flex flex-wrap items-center gap-3">
+                                    <button
+                                        type="button"
+                                        className="bg-brand-ink inline-flex min-h-12 items-center gap-2 rounded-full px-6 font-semibold text-white"
+                                        onClick={() => {
+                                            const i = steps.findIndex((st) => st.key === 'photos');
+                                            if (i >= 0) go(i);
+                                        }}
+                                    >
+                                        <ImagePlus className="size-5" aria-hidden="true" /> Add photos
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="min-h-11 text-sm font-semibold underline"
+                                        onClick={() => {
+                                            setAiStartHidden(true);
+                                            try {
+                                                window.localStorage.setItem(`ai-start-skipped:${listing.id}`, '1');
+                                            } catch {
+                                                // a private window may refuse storage: it is hidden for now anyway
+                                            }
+                                        }}
+                                    >
+                                        Skip this, I&apos;ll fill it in myself
+                                    </button>
+                                </div>
+                            </section>
+                        )}
 
                     {current.key === 'words' && listing.ai && (
                         <AiWriter

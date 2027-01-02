@@ -105,6 +105,52 @@ describe('Listing Studio', () => {
         expect(JSON.parse(String(init?.body))).toEqual({ bedrooms: 4 });
     });
 
+    it('opens a new seller listing on page 1 with "Let AI write your listing", which goes to the photos or can be skipped (QA, 2 Jan 2027)', () => {
+        const ai = { available: true, used: 0, limit: 30, suggestions: [], assisted: {}, tones: { warm: 'Warm' }, changes: {} };
+        const fresh = {
+            ...listing,
+            photos: 0,
+            values: { ...listing.values, headline: null, description: null },
+            sections: [...listing.sections.slice(0, 2), listing.sections[2]],
+            ai,
+        } as StudioListing;
+        const { unmount } = render(
+            <Studio
+                area="seller"
+                base="/seller/listings/l1"
+                listing={fresh}
+                canEdit
+                lockReason={null}
+                media={[]}
+                mediaLimits={limits}
+                docKinds={{}}
+            />,
+        );
+        expect(screen.getByRole('heading', { name: 'Property', level: 2 })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: /Let AI write your listing/ })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: /Add photos/ }));
+        expect(screen.getByRole('heading', { name: 'Photos and documents', level: 2 })).toBeInTheDocument();
+        unmount();
+
+        window.localStorage.clear();
+        render(
+            <Studio
+                area="seller"
+                base="/seller/listings/l1"
+                listing={fresh}
+                canEdit
+                lockReason={null}
+                media={[]}
+                mediaLimits={limits}
+                docKinds={{}}
+            />,
+        );
+        fireEvent.click(screen.getByRole('button', { name: /Skip this/ }));
+        expect(screen.queryByRole('heading', { name: /Let AI write your listing/ })).toBeNull();
+        expect(window.localStorage.getItem('ai-start-skipped:l1')).toBe('1');
+        window.localStorage.clear();
+    });
+
     it('says the page is out of date, not "check the highlighted fields", when the sign-in has expired (OVER-02)', async () => {
         globalThis.fetch = vi.fn().mockResolvedValue({ ok: false, status: 419, json: async () => ({ message: 'Page Expired' }) });
         render(
