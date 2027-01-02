@@ -78,6 +78,8 @@ describe('Draft my listing with AI (Sprint 74)', () => {
         fireEvent.click(screen.getByRole('button', { name: /Draft my listing with AI/ }));
         expect(await screen.findByText('Looking at your 3 photos…')).toBeInTheDocument();
         expect(screen.getByText('Writing three headlines')).toBeInTheDocument();
+        expect(screen.getByText(/This takes 30 seconds to a minute/)).toBeInTheDocument();
+        expect(screen.getByRole('progressbar', { name: 'Drafting your listing' })).toBeInTheDocument();
         finish({ ok: true, json: async () => ({ listing: { id: 'abc' }, media: [{ id: 1 }], draft: {} }) });
 
         expect(await screen.findByText('Your listing is drafted. Here it is as buyers will see it.')).toBeInTheDocument();

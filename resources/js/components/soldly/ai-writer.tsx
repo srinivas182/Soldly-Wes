@@ -82,7 +82,11 @@ export function AiWriter({ base, ai, photos, hasDescription, disabled, onListing
 
     const write = async (change?: string) => {
         const own = change ? null : words.trim() || null;
-        const json = await post('write', { tone, change: change ?? null, own_words: own }, change ? 'Rewriting…' : 'Writing your listing…');
+        const json = await post(
+            'write',
+            { tone, change: change ?? null, own_words: own },
+            change ? 'Rewriting… (30 seconds to a minute)' : 'Writing your listing… This takes 30 seconds to a minute.',
+        );
         if (json) {
             setDraft(json.draft as Draft);
             setUsedWords(own);
@@ -120,7 +124,7 @@ export function AiWriter({ base, ai, photos, hasDescription, disabled, onListing
                     type="button"
                     className={button}
                     disabled={disabled || busy !== null || photos === 0 || left === 0}
-                    onClick={() => void post('photos', {}, 'Looking at your photos…')}
+                    onClick={() => void post('photos', {}, 'Looking at your photos… (30 seconds to a minute)')}
                 >
                     Find features in my photos
                 </button>

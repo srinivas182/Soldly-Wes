@@ -56,6 +56,7 @@ export function AiDraft({ base, ai, photos, headline, disabled, onListing, onHea
     const draft = ai.draft ?? null;
     const [working, setWorking] = useState(false);
     const [line, setLine] = useState(0);
+    const [seconds, setSeconds] = useState(0);
     const [busy, setBusy] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [ask, setAsk] = useState('');
@@ -81,8 +82,13 @@ export function AiDraft({ base, ai, photos, headline, disabled, onListing, onHea
             return;
         }
         setLine(0);
-        const t = window.setInterval(() => setLine((l) => Math.min(l + 1, WORKING.length - 1)), 3500);
-        return () => window.clearInterval(t);
+        setSeconds(0);
+        const clock = window.setInterval(() => setSeconds((x) => x + 1), 1000);
+        const t = window.setInterval(() => setLine((l) => Math.min(l + 1, WORKING.length - 1)), 6000);
+        return () => {
+            window.clearInterval(t);
+            window.clearInterval(clock);
+        };
     }, [working]);
 
     const post = async (path: string, body: object) => {
@@ -197,7 +203,26 @@ export function AiDraft({ base, ai, photos, headline, disabled, onListing, onHea
                                     </li>
                                 ))}
                             </ol>
-                            <p className="text-brand-muted mt-3 text-sm">This takes about half a minute.</p>
+                            <div className="mt-3">
+                                <div
+                                    className="bg-brand-line h-2 overflow-hidden rounded-full"
+                                    role="progressbar"
+                                    aria-label="Drafting your listing"
+                                    aria-valuemin={0}
+                                    aria-valuemax={60}
+                                    aria-valuenow={Math.min(seconds, 60)}
+                                >
+                                    <div
+                                        className="bg-brand-ink h-full rounded-full transition-[width] duration-1000"
+                                        style={{ width: `${Math.min(95, (seconds / 60) * 100)}%` }}
+                                    />
+                                </div>
+                                <p className="text-brand-muted mt-2 text-sm">
+                                    {seconds < 60
+                                        ? `This takes 30 seconds to a minute. ${seconds} ${seconds === 1 ? 'second' : 'seconds'} so far.`
+                                        : 'Nearly there. It is a busy moment, thanks for waiting.'}
+                                </p>
+                            </div>
                         </div>
                     )}
                     {!working && done && <p className="bg-tone-green-bg text-tone-green-fg rounded-xl p-3 text-sm font-semibold">{done}</p>}

@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, Circle, FileText, ImagePlus, Sparkles, Star, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, Circle, FileText, GripVertical, ImagePlus, Sparkles, Star, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { PhotoCropper, asJpeg, imageSize, judgePhoto, type CropRequest } from '@/components/soldly/photo-cropper';
@@ -234,6 +234,56 @@ export function MediaManager({ base, media, limits, docKinds, state, disabled, c
         void run('Saving order…', () => send('/order', 'PUT', { type: 'photo', ids }));
     };
 
+    // Minutes of 2 Jan 2027 (Sprint 75.1): drag photos into place. A mouse drags the photo itself; on a touch screen
+    // the grip handle is dragged, so the page still scrolls when a finger swipes across the photos. The arrow
+    // buttons stay for keyboards and screen readers.
+    const [drag, setDrag] = useState<{ from: number; over: number } | null>(null);
+    const dragStart = useRef<{ from: number; x: number; y: number; active: boolean } | null>(null);
+    const overAt = (x: number, y: number): number | null => {
+        const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-photo-index]');
+        return el ? Number(el.dataset.photoIndex) : null;
+    };
+    const dragHandlers = (i: number, handle: boolean) => ({
+        onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+            if (disabled || busy !== null || photos.length < 2 || (!handle && e.pointerType !== 'mouse') || e.button !== 0) {
+                return;
+            }
+            dragStart.current = { from: i, x: e.clientX, y: e.clientY, active: handle };
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+            if (handle) {
+                setDrag({ from: i, over: i });
+            }
+        },
+        onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+            const start = dragStart.current;
+            if (!start) {
+                return;
+            }
+            if (!start.active && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6) {
+                start.active = true;
+            }
+            if (start.active) {
+                e.preventDefault();
+                setDrag({ from: start.from, over: overAt(e.clientX, e.clientY) ?? start.from });
+            }
+        },
+        onPointerUp: (e: React.PointerEvent<HTMLElement>) => {
+            const start = dragStart.current;
+            dragStart.current = null;
+            if (start?.active) {
+                const to = overAt(e.clientX, e.clientY) ?? start.from;
+                if (to !== start.from) {
+                    move(start.from, to);
+                }
+            }
+            setDrag(null);
+        },
+        onPointerCancel: () => {
+            dragStart.current = null;
+            setDrag(null);
+        },
+    });
+
     const saveLink = (type: 'video' | 'virtual_tour', url: string) => {
         if (url.trim() !== '') {
             void run('Saving link…', () => send('/links', 'POST', { type, url: url.trim() }));
@@ -291,8 +341,8 @@ export function MediaManager({ base, media, limits, docKinds, state, disabled, c
                     </button>
                 </div>
                 <p className="text-brand-muted mb-3 text-sm">
-                    Landscape photos at least 1600 × 1200 pixels look best on the portals. The first photo is the cover. Location data is removed from
-                    every photo, and photos are never changed.
+                    Landscape photos at least 1600 × 1200 pixels look best on the portals. The first photo is the cover: drag photos into the order
+                    you want. Location data is removed from every photo, and photos are never changed.
                 </p>
                 {coach && photos.length > 0 && (
                     <div className="border-brand-line mb-4 space-y-3 rounded-xl border bg-white p-4" aria-labelledby="coach-title">
@@ -338,8 +388,21 @@ export function MediaManager({ base, media, limits, docKinds, state, disabled, c
                 )}
                 <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                     {photos.map((p, i) => (
-                        <li key={p.id} className="border-brand-line overflow-hidden rounded-xl border bg-white">
-                            <div className="relative">
+                        <li
+                            key={p.id}
+                            data-photo-index={i}
+                            className={`overflow-hidden rounded-xl border bg-white ${
+                                drag && drag.from === i
+                                    ? 'border-brand-line opacity-40'
+                                    : drag && drag.over === i
+                                      ? 'border-brand-ink ring-brand-ink ring-2'
+                                      : 'border-brand-line'
+                            }`}
+                        >
+                            <div
+                                className={`relative select-none ${photos.length > 1 && !disabled ? 'cursor-grab' : ''}`}
+                                {...dragHandlers(i, false)}
+                            >
                                 {p.thumb && (
                                     <img
                                         src={showOriginal === p.id && p.enhance?.original ? p.enhance.original : p.thumb}
@@ -441,6 +504,17 @@ export function MediaManager({ base, media, limits, docKinds, state, disabled, c
                                     I changed or styled this photo (shows a "Digitally altered" label)
                                 </label>
                                 <div className="flex flex-wrap gap-1.5">
+                                    {photos.length > 1 && (
+                                        <span
+                                            role="img"
+                                            aria-label={`Drag to move photo ${i + 1}`}
+                                            title="Drag to move"
+                                            className={`${button} cursor-grab touch-none`}
+                                            {...dragHandlers(i, true)}
+                                        >
+                                            <GripVertical className="size-4" aria-hidden="true" />
+                                        </span>
+                                    )}
                                     <button
                                         type="button"
                                         className={button}
