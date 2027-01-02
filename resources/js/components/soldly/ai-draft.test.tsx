@@ -53,6 +53,8 @@ describe('Draft my listing with AI (Sprint 74)', () => {
         render(<AiDraft {...p} />);
         fireEvent.click(screen.getByRole('button', { name: 'Show the preview' }));
         expect(screen.getByTitle('Your listing as buyers will see it')).toHaveAttribute('src', '/seller/listings/abc/preview?frame=1');
+        // jsdom has no layout (width 0): the page is drawn at phone width and scaled, never squeezed.
+        expect(screen.getByTitle('Your listing as buyers will see it')).toHaveStyle({ width: '390px' });
         fireEvent.click(screen.getByRole('button', { name: /Looks good/ }));
         expect(p.onLooksGood).toHaveBeenCalled();
     });

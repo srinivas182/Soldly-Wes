@@ -57,3 +57,8 @@ Srini rated 74.1 and asked for it to be "wow: no leader has this". From the live
 5. The progress list reads down each column.
 
 Tests: `ListingAiTest` (five to check, furniture rule), `ai-draft.test.tsx` (the bar, the preview and Looks good).
+
+## 5. 74.3: the phone preview
+
+On a phone the card is narrower than any phone screen, so the buyer preview was squeezed and its top bar crowded. It is now
+drawn at phone width (390 px) and scaled to fit the card. Test: `ai-draft.test.tsx`.
