@@ -2,6 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { AlertTriangle, Check, CheckCircle2, ChevronLeft, ChevronRight, Lock } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { AiDraft } from '@/components/soldly/ai-draft';
 import { type AiState, AiWriter } from '@/components/soldly/ai-writer';
 import { type Demand, DemandSummary } from '@/components/soldly/demand-summary';
 import { ListingScorePanel, type ScoreResult } from '@/components/soldly/listing-score';
@@ -303,7 +304,15 @@ export default function Studio({
     const [values, setValues] = useState(initial.values);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error' | 'stale'>('idle');
-    const [step, setStep] = useState(0);
+    // Sprint 74 (Wes, 2 Jan 2027): a new seller listing opens on the photos, where AI can draft the rest from them.
+    const [step, setStep] = useState(() => {
+        if (area !== 'seller' || !initial.ai?.available || initial.photos > 0 || initial.values.headline || initial.values.description) {
+            return 0;
+        }
+        const keys = initial.sections.map((s) => s.key);
+        const wordsIndex = keys.indexOf('words');
+        return wordsIndex < 0 ? keys.length : wordsIndex;
+    });
     const pending = useRef<Record<string, Value>>({});
     const aiFields = useRef<Set<string>>(new Set());
     const timer = useRef<number | undefined>(undefined);
@@ -621,6 +630,29 @@ export default function Studio({
                                 </p>
                             ))}
                         </div>
+                    )}
+
+                    {current.key === 'photos' && listing.ai && (
+                        <AiDraft
+                            base={base}
+                            ai={listing.ai}
+                            photos={media.filter((m) => m.type === 'photo').length}
+                            headline={typeof values.headline === 'string' ? values.headline : null}
+                            disabled={!canEdit}
+                            onListing={(updated, nextMedia) => {
+                                const next = updated as StudioListing;
+                                setListing(next);
+                                setValues((v) => ({ ...v, ...next.values }));
+                                if (Array.isArray(nextMedia)) {
+                                    setMedia(nextMedia as typeof media);
+                                }
+                            }}
+                            onHeadline={(text) => change('headline', text, true)}
+                            onSeeWords={() => {
+                                const i = steps.findIndex((s) => s.key === 'words');
+                                if (i >= 0) go(i);
+                            }}
+                        />
                     )}
 
                     {current.key === 'photos' && (

@@ -614,6 +614,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('listings/{listing}/ai/photos', [SellerStudioController::class, 'aiPhotos'])->middleware('throttle:checkout')->name('listings.ai.photos');
         Route::post('listings/{listing}/ai/suggestions/{suggestion}', [SellerStudioController::class, 'aiAnswer'])->middleware('throttle:studio')->name('listings.ai.answer');
         Route::post('listings/{listing}/ai/write', [SellerStudioController::class, 'aiWrite'])->middleware('throttle:checkout')->name('listings.ai.write');
+        Route::post('listings/{listing}/ai/draft', [SellerStudioController::class, 'aiDraft'])->middleware('throttle:checkout')->name('listings.ai.draft'); // Sprint 74
+        Route::post('listings/{listing}/ai/draft/check', [SellerStudioController::class, 'aiDraftCheck'])->middleware('throttle:studio')->name('listings.ai.draft.check');
+        Route::post('listings/{listing}/ai/draft/change', [SellerStudioController::class, 'aiDraftChange'])->middleware('throttle:checkout')->name('listings.ai.draft.change');
         Route::get('listings/{listing}/preview', [SellerStudioController::class, 'preview'])->name('listings.preview'); // Sprint 44.3
         Route::get('listings/{listing}/preview/photos', [SellerStudioController::class, 'previewPhotos'])->name('listings.preview.photos'); // Sprint 71.9
         Route::post('listings/{listing}/preview-link', [SellerStudioController::class, 'previewLink'])->middleware('throttle:20,60')->name('listings.preview-link');
@@ -1236,6 +1239,9 @@ Route::middleware(['site:platform', 'auth', 'verified', 'platform'])->prefix('ad
     Route::post('listings/{listing}/ai/photos', [AdminStudioController::class, 'aiPhotos'])->middleware('throttle:checkout')->name('listings.ai.photos');
     Route::post('listings/{listing}/ai/suggestions/{suggestion}', [AdminStudioController::class, 'aiAnswer'])->middleware('throttle:studio')->name('listings.ai.answer');
     Route::post('listings/{listing}/ai/write', [AdminStudioController::class, 'aiWrite'])->middleware('throttle:checkout')->name('listings.ai.write');
+    Route::post('listings/{listing}/ai/draft', [AdminStudioController::class, 'aiDraft'])->middleware('throttle:checkout')->name('listings.ai.draft'); // Sprint 74
+    Route::post('listings/{listing}/ai/draft/check', [AdminStudioController::class, 'aiDraftCheck'])->middleware('throttle:studio')->name('listings.ai.draft.check');
+    Route::post('listings/{listing}/ai/draft/change', [AdminStudioController::class, 'aiDraftChange'])->middleware('throttle:checkout')->name('listings.ai.draft.change');
     Route::get('listings/{listing}/preview', [AdminStudioController::class, 'preview'])->name('listings.preview'); // Sprint 44.3
     Route::get('listings/{listing}/preview/photos', [AdminStudioController::class, 'previewPhotos'])->name('listings.preview.photos'); // Sprint 71.9
     Route::post('listings/{listing}/preview-link', [AdminStudioController::class, 'previewLink'])->middleware('throttle:20,60')->name('listings.preview-link');
