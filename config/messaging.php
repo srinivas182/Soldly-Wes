@@ -35,6 +35,27 @@ return [
         'private_hours' => ['from' => '08:00', 'to' => '20:00'],
         // Twilio's Australian list prices in US$ (checked 31 Dec 2026), for HQ's monthly cost per number.
         'costs_usd' => ['number_month' => 8.25, 'receive_minute' => 0.01, 'forward_minute' => 0.075, 'text_out' => 0.0515, 'text_in' => 0.0075],
+        // Sprint 73.1: who supplies private sellers' numbers and the shared number (HQ > Integrations > Private numbers).
+        'provider' => env('PHONE_PROVIDER', 'twilio'),
+        // List prices in US$ (checked 2 Jan 2027), per provider, for HQ's costs and Wes's choice.
+        'provider_costs_usd' => [
+            'twilio' => ['number_month' => 8.25, 'receive_minute' => 0.01, 'forward_minute' => 0.075, 'text_out' => 0.0515, 'text_in' => 0.0075],
+            'plivo' => ['number_month' => 5.00, 'receive_minute' => 0.0075, 'forward_minute' => 0.073, 'text_out' => 0.0451, 'text_in' => 0.003],
+        ],
+    ],
+
+    /*
+    | Plivo (Sprint 73.1), the second provider for private sellers' numbers. Its application (set up in Plivo's
+    | console) points answer, hangup and message URLs at SoldSolo; numbers bought for listings are linked to it.
+    */
+    'plivo' => [
+        'auth_id' => env('PLIVO_AUTH_ID'),
+        'auth_token' => env('PLIVO_AUTH_TOKEN'),
+        'base_url' => env('PLIVO_API_URL', 'https://api.plivo.com'),
+        'app_id' => env('PLIVO_APP_ID'),
+        'shared_number' => env('PLIVO_SHARED_NUMBER'),
+        'compliance_id' => env('PLIVO_AU_COMPLIANCE_ID'),
+        'voice' => env('PLIVO_VOICE', 'Polly.Nicole'), // Australian English
     ],
 
     /*

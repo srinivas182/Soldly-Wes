@@ -11,10 +11,10 @@ use App\Domain\Listing\Models\Listing;
 use App\Domain\Marketing\Models\SellerPackage;
 use App\Domain\Messaging\Segments;
 use App\Domain\Messaging\SmsRules;
-use App\Domain\Messaging\TwilioClient;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Voice\Models\ListingPhoneLine;
 use App\Domain\Voice\Notifications\PrivateNumberLimitReached;
+use App\Domain\Voice\Providers\PhoneProviders;
 use App\Models\User;
 use App\Support\Brand;
 use Illuminate\Support\Str;
@@ -43,9 +43,9 @@ class PrivateLines
     ];
 
     public function __construct(
-        private readonly TwilioClient $twilio,
         private readonly PhoneLines $lines,
         private readonly AuditLogger $audit,
+        private readonly PhoneProviders $providers,
     ) {}
 
     public function applies(Listing $listing): bool
@@ -160,14 +160,14 @@ class PrivateLines
         }
 
         return Twiml::forward((string) $line->transfer_to, $line->number,
-            route('webhooks.twilio.voice.whisper', ['line' => $line->id]), route('webhooks.twilio.voice.after', ['line' => $line->id]));
+            Twiml::url('whisper', ['line' => $line->id]), Twiml::url('after', ['line' => $line->id]));
     }
 
     /** What the seller hears before the call is put through. */
     public function whisper(ListingPhoneLine $line): string
     {
         return Twiml::whisper(Brand::name().'. A buyer is calling about '.self::street($line->listing).'. Press 1 to take the call.',
-            route('webhooks.twilio.voice.whisper.answer', ['line' => $line->id]));
+            Twiml::url('whisper.answer', ['line' => $line->id]));
     }
 
     public function whisperAnswer(string $digits): string
@@ -235,7 +235,7 @@ class PrivateLines
     /**
      * This month's use and cost of every private number, for HQ.
      *
-     * @return list<array{listing: string, address: string, number: string, kind: string, status: string, minutes: int, minutes_limit: int, forwarded_minutes: int, texts: int, texts_limit: int|null, cost_usd: float}>
+     * @return list<array{listing: string, address: string, number: string, kind: string, provider: string, status: string, minutes: int, minutes_limit: int, forwarded_minutes: int, texts: int, texts_limit: int|null, cost_usd: float}>
      */
     public function costs(): array
     {
@@ -245,6 +245,7 @@ class PrivateLines
                 'address' => (string) $l->listing?->displayAddress(),
                 'number' => $l->display(),
                 'kind' => $l->kind,
+                'provider' => $l->provider ?? 'twilio',
                 'status' => $l->status,
                 'minutes' => intdiv($l->seconds_used, 60),
                 'minutes_limit' => $l->minutes_limit,
@@ -255,10 +256,10 @@ class PrivateLines
             ])->all());
     }
 
-    /** Twilio's list prices for this month so far (US$): the number, minutes received and put through, texts. */
+    /** The line's provider's list prices for this month so far (US$): the number, minutes received and put through, texts. */
     public static function cost(ListingPhoneLine $line): float
     {
-        $c = (array) config('messaging.voice.costs_usd');
+        $c = (array) (config('messaging.voice.provider_costs_usd.'.($line->provider ?? 'twilio')) ?? config('messaging.voice.costs_usd'));
         $number = $line->kind === 'dedicated' ? (float) ($c['number_month'] ?? 0) : 0.0;
         $received = ceil($line->seconds_used / 60) * (float) ($c['receive_minute'] ?? 0);
         $forwarded = ceil($line->forwarded_seconds / 60) * (float) ($c['forward_minute'] ?? 0);
@@ -325,25 +326,32 @@ class PrivateLines
         return $listing === null ? 'your home' : (string) Str::before($listing->displayAddress(), ',');
     }
 
-    /** @return array{kind: string, number: string, code: string|null, twilio_sid: string|null} */
+    /**
+     * The listing's number, from the provider HQ chose (Sprint 73.1): its own mobile number where the provider can
+     * supply one, the provider's shared number with a code otherwise.
+     *
+     * @return array{kind: string, number: string, code: string|null, twilio_sid: string|null, provider: string}
+     */
     private function number(Listing $listing): array
     {
-        if (filled(config('messaging.voice.bundle_sid')) && $this->twilio->configured() && ! Demo::enabled()) {
+        $provider = $this->providers->current();
+        $canBuy = $provider->key() === 'plivo' ? filled(config('messaging.plivo.app_id')) : filled(config('messaging.voice.bundle_sid'));
+        if ($canBuy && $provider->configured() && ! Demo::enabled()) {
             try {
-                $bought = $this->twilio->buyVoiceNumber(route('webhooks.twilio.voice'), route('webhooks.twilio.voice.status'), route('webhooks.twilio.messages'));
+                $bought = $provider->buyNumber();
 
-                return ['kind' => 'dedicated', 'number' => $bought['number'], 'code' => null, 'twilio_sid' => $bought['sid']];
+                return ['kind' => 'dedicated', 'number' => $bought['number'], 'code' => null, 'twilio_sid' => $bought['sid'], 'provider' => $provider->key()];
             } catch (RuntimeException $e) {
                 report($e); // the shared number below
             }
         }
         if (Demo::enabled()) {
             // Nothing is really sent on the demo: one of the mobile numbers ACMA keeps for fiction, which no one owns.
-            return ['kind' => 'dedicated', 'number' => self::FICTION[$listing->id % count(self::FICTION)], 'code' => null, 'twilio_sid' => null];
+            return ['kind' => 'dedicated', 'number' => self::FICTION[$listing->id % count(self::FICTION)], 'code' => null, 'twilio_sid' => null, 'provider' => $provider->key()];
         }
 
         // No number of its own yet: the shared number with a code. Calls work; texts need the listing's own number.
-        return $this->lines->shared();
+        return [...$this->lines->shared($provider), 'provider' => $provider->key()];
     }
 
     private function underLimit(ListingPhoneLine $line): bool
@@ -354,7 +362,9 @@ class PrivateLines
     private function send(ListingPhoneLine $line, string $to, string $body): void
     {
         try {
-            $this->twilio->send(['To' => $to, 'From' => $line->kind === 'dedicated' ? $line->number : (string) config('messaging.twilio.sms_from'), 'Body' => $body]);
+            $provider = $this->providers->forLine($line);
+            $from = $line->kind === 'dedicated' ? $line->number : ($provider->key() === 'plivo' ? (string) $provider->sharedNumber() : (string) config('messaging.twilio.sms_from'));
+            $provider->sendText($to, $from, $body);
             ListingPhoneLine::query()->whereKey($line->id)->increment('texts_used', Segments::count($body));
         } catch (Throwable $e) {
             report($e);

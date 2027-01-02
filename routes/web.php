@@ -498,6 +498,7 @@ Route::get('verification/connectid/callback', [VerificationController::class, 'c
 Route::post('webhooks/verification/document', [VerificationController::class, 'documentWebhook'])->middleware(['site:platform', 'throttle:120,1'])->name('webhooks.verification.document');
 VoiceController::routes(); // the AI phone line (Sprint 16.2)
 Route::post('webhooks/twilio/messages', [TwilioController::class, 'message'])->middleware(['site:platform', 'throttle:600,1'])->name('webhooks.twilio.messages');
+Route::post('webhooks/plivo/messages', [TwilioController::class, 'plivo'])->middleware(['site:platform', 'throttle:600,1'])->name('webhooks.plivo.messages'); // Sprint 73.1
 Route::post('webhooks/twilio/status', [TwilioController::class, 'status'])->middleware(['site:platform', 'throttle:1200,1'])->name('webhooks.twilio.status');
 Route::post('webhooks/inbound/email', InboundEmailController::class)->middleware(['site:platform', 'throttle:600,1'])->name('webhooks.inbound.email');
 Route::post('webhooks/inbound/ses-events', SesEventsController::class)->middleware(['site:platform', 'throttle:600,1'])->name('webhooks.ses.events'); // Sprint 33.6

@@ -9,6 +9,8 @@ use App\Domain\Marketing\SoloPlans;
 use App\Domain\Messaging\TwilioClient;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Voice\Models\ListingPhoneLine;
+use App\Domain\Voice\Providers\PhoneProvider;
+use App\Domain\Voice\Providers\PhoneProviders;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -108,9 +110,10 @@ class PhoneLines
             ->when($code !== null, fn ($q) => $q->where('code', $code), fn ($q) => $q->where('kind', 'dedicated'))->first();
     }
 
+    /** One of the providers' shared numbers (Sprint 73.1: Twilio's or Plivo's). */
     public function isShared(string $number): bool
     {
-        return Phone::normalise($number) === Phone::normalise((string) config('messaging.voice.shared_number'));
+        return app(PhoneProviders::class)->sharing($number) !== null;
     }
 
     public function recordCall(ListingPhoneLine $line, int $seconds): void
@@ -136,7 +139,7 @@ class PhoneLines
             } elseif (! $live && $line->closed_at->lt(now()->subDays((int) config('messaging.voice.release_after_days', 30)))) {
                 if ($line->twilio_sid !== null) {
                     try {
-                        $this->twilio->releaseNumber($line->twilio_sid);
+                        app(PhoneProviders::class)->forLine($line)->releaseNumber($line->twilio_sid); // Sprint 73.1: with the line's provider
                     } catch (RuntimeException $e) {
                         report($e);
 
@@ -154,11 +157,13 @@ class PhoneLines
     /**
      * The shared number with a new 4-digit code.
      *
+     * Sprint 73.1: the given provider's shared number, or Twilio's (agencies' lines).
+     *
      * @return array{kind: string, number: string, code: string, twilio_sid: null}
      */
-    public function shared(): array
+    public function shared(?PhoneProvider $provider = null): array
     {
-        $shared = Phone::normalise((string) config('messaging.voice.shared_number'));
+        $shared = $provider !== null ? $provider->sharedNumber() : Phone::normalise((string) config('messaging.voice.shared_number'));
         if ($shared === null) {
             throw ValidationException::withMessages(['line' => 'A phone number couldn\'t be set up. Try again later.']);
         }

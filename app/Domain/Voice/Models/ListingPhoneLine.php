@@ -31,11 +31,12 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $period_starts_at
  * @property Carbon|null $limit_told_at the seller was told this month's minutes or texts ran out (Sprint 71.11)
  * @property string|null $last_buyer E.164: where the seller's text replies go
+ * @property string $provider twilio or plivo (Sprint 73.1)
  * @property-read Listing|null $listing
  */
 class ListingPhoneLine extends Model
 {
-    protected $fillable = ['listing_id', 'kind', 'number', 'code', 'twilio_sid', 'status', 'seconds_used', 'minutes_limit', 'transfer_enabled', 'transfer_to', 'transfer_hours', 'closed_at', 'mode', 'forwarded_seconds', 'texts_used', 'texts_limit', 'period_starts_at', 'last_buyer', 'limit_told_at'];
+    protected $fillable = ['listing_id', 'kind', 'number', 'code', 'twilio_sid', 'status', 'seconds_used', 'minutes_limit', 'transfer_enabled', 'transfer_to', 'transfer_hours', 'closed_at', 'mode', 'forwarded_seconds', 'texts_used', 'texts_limit', 'period_starts_at', 'last_buyer', 'limit_told_at', 'provider'];
 
     protected function casts(): array
     {
