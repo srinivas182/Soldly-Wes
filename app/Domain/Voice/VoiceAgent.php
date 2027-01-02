@@ -67,7 +67,7 @@ class VoiceAgent
 
         return Twiml::gather(
             "Hi, thanks for calling about {$this->address($listing)}. I'm an automated assistant: I can answer questions about the home and book you into an open home. This call isn't recorded. What would you like to know?",
-            route('webhooks.twilio.voice.turn', ['line' => $line->id]),
+            Twiml::url('turn', ['line' => $line->id]),
         );
     }
 
@@ -81,7 +81,7 @@ class VoiceAgent
         $state = $this->state($callSid) ?? ['line' => $line->id, 'from' => Phone::normalise($from), 'turns' => 0, 'step' => 'talk'];
         $state['turns']++;
         $speech = trim($speech);
-        $action = route('webhooks.twilio.voice.turn', ['line' => $line->id]);
+        $action = Twiml::url('turn', ['line' => $line->id]);
         if ($speech === '') {
             $this->state($callSid, $state);
 
@@ -186,13 +186,13 @@ class VoiceAgent
         } catch (Throwable) {
             $this->state($callSid, [...$state, 'step' => 'talk']);
 
-            return Twiml::gather('Sorry, I couldn\'t book that one. It may be full. Would you like a different time, or for the seller to call you?', route('webhooks.twilio.voice.turn', ['line' => $line->id]));
+            return Twiml::gather('Sorry, I couldn\'t book that one. It may be full. Would you like a different time, or for the seller to call you?', Twiml::url('turn', ['line' => $line->id]));
         }
         $when = InspectionTimes::label($inspection);
         $this->transcript($line, (string) ($state['from'] ?? ''), null, "Booked {$name} into the inspection on {$when}.");
         $this->state($callSid, [...$state, 'step' => 'talk']);
 
-        return Twiml::gather("Thanks {$name}, you're booked for {$when}. We'll text you the details. Anything else?", route('webhooks.twilio.voice.turn', ['line' => $line->id]));
+        return Twiml::gather("Thanks {$name}, you're booked for {$when}. We'll text you the details. Anything else?", Twiml::url('turn', ['line' => $line->id]));
     }
 
     /**

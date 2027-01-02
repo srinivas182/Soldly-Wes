@@ -244,4 +244,36 @@ class IntegrationsTest extends TestCase
         $this->confirmed()->put('/admin/integrations/domain_api', ['client_id' => 'client_1', 'client_secret' => 'secret-1234']);
         $this->confirmed()->post('/admin/integrations/domain_api/test')->assertSessionHas('status', 'Test passed. Domain accepted the client ID and secret.');
     }
+
+    public function test_private_numbers_choose_twilio_or_plivo_and_test_both(): void
+    {
+        $this->confirmed()->get('/admin/integrations/private_numbers')->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('integration.key', 'private_numbers'));
+        config(['messaging.twilio.account_sid' => 'ACtest', 'messaging.twilio.auth_token' => 'tok', 'messaging.twilio.sms_from' => '+61400000001']);
+        $this->confirmed()->put('/admin/integrations/private_numbers', ['provider' => 'plivo', 'twilio_shared' => '+61480000001', 'plivo_auth_id' => 'MATEST',
+            'plivo_auth_token' => 'plivo-secret-123', 'plivo_app_id' => 'APP1', 'plivo_shared' => '+61480111222'])->assertSessionHasNoErrors();
+        IntegrationSettings::apply(app('config'));
+        $this->assertSame('plivo', config('messaging.voice.provider'));
+        $this->assertSame('plivo-secret-123', config('messaging.plivo.auth_token'));
+        config(['messaging.twilio.account_sid' => 'ACtest', 'messaging.twilio.auth_token' => 'tok']);
+
+        Http::fake([
+            'https://api.plivo.com/v1/Account/MATEST/' => Http::response(['name' => 'Soldly']),
+            'https://api.plivo.com/v1/Account/MATEST/Application/APP1/' => Http::response(['app_name' => 'Soldly private numbers',
+                'answer_url' => url('/webhooks/plivo/voice'), 'message_url' => url('/webhooks/plivo/messages')]),
+            'https://api.plivo.com/v1/Account/MATEST/Number/61480111222/' => Http::response(['number' => '61480111222', 'application' => '/v1/Account/MATEST/Application/APP1/']),
+            'https://api.twilio.com/2010-04-01/Accounts/ACtest.json' => Http::response(['friendly_name' => 'Soldly']),
+            'https://api.twilio.com/2010-04-01/Accounts/ACtest/IncomingPhoneNumbers.json*' => Http::response(['incoming_phone_numbers' => [[
+                'voice_url' => url('/webhooks/twilio/voice'), 'sms_url' => 'https://elsewhere.example/sms']]]),
+        ]);
+        $this->confirmed()->post('/admin/integrations/private_numbers/test')->assertSessionHas('status', fn ($s) => str_starts_with((string) $s, 'Test passed. New private numbers use Plivo.')
+            && str_contains((string) $s, 'Plivo (on): all 5 checks passed.')
+            && str_contains((string) $s, 'Twilio: Texts to the shared number: https://elsewhere.example/sms.'));
+
+        // Switched to Twilio, the same wrong text address fails the test.
+        $this->confirmed()->put('/admin/integrations/private_numbers', ['provider' => 'twilio', 'twilio_shared' => '+61480000001']);
+        IntegrationSettings::apply(app('config'));
+        config(['messaging.twilio.account_sid' => 'ACtest', 'messaging.twilio.auth_token' => 'tok']);
+        $this->confirmed()->post('/admin/integrations/private_numbers/test')->assertSessionHas('status', fn ($s) => str_starts_with((string) $s, 'Test failed. New private numbers use Twilio.'));
+    }
 }

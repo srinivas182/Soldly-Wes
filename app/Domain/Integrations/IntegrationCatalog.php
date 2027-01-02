@@ -10,11 +10,13 @@ use App\Domain\Integrations\Tests\DomainApiTest;
 use App\Domain\Integrations\Tests\EmailTest;
 use App\Domain\Integrations\Tests\HeyGenTest;
 use App\Domain\Integrations\Tests\MetaTest;
+use App\Domain\Integrations\Tests\PrivateNumbersTest;
 use App\Domain\Integrations\Tests\SmsTest;
 use App\Domain\Integrations\Tests\SpacesTest;
 use App\Domain\Integrations\Tests\SreTest;
 use App\Domain\Integrations\Tests\StripeTest;
 use App\Domain\Integrations\Tests\TurnstileTest;
+use App\Domain\Voice\Providers\PhoneProviders;
 use App\Support\Brand;
 
 /**
@@ -147,6 +149,40 @@ final class IntegrationCatalog
                 'switch' => null,
                 'test' => SmsTest::class,
                 'test_input' => ['name' => 'mobile', 'label' => 'Send a test text to (optional)', 'placeholder' => '0412 345 678'],
+            ],
+            [
+                // Sprint 73.1: private sellers' numbers from Twilio or Plivo; Wes chooses which one is on.
+                'key' => 'private_numbers',
+                'name' => 'Private numbers',
+                'group' => 'messages',
+                'summary' => 'Private sellers\' phone numbers: one shared number with a code for every listing, or a listing\'s own number. From Twilio or Plivo.',
+                'link' => 'https://console.plivo.com',
+                'steps' => [
+                    'Choose who supplies private sellers\' numbers. Numbers already set up stay with their provider.',
+                    'Twilio: the keys are under Text messages. Buy one Australian mobile number for all private listings (the shared number), set "A call comes in" to '.url('/webhooks/twilio/voice').' and "A message comes in" to '.url('/webhooks/twilio/messages').', and paste it below.',
+                    'Plivo: sign in at console.plivo.com and copy the Auth ID and Auth token from the overview page.',
+                    'Plivo: under Voice > Applications create an application with the answer URL '.url('/webhooks/plivo/voice').', the hangup URL '.url('/webhooks/plivo/voice/status').' and the message URL '.url('/webhooks/plivo/messages').' (all POST). Paste its ID below.',
+                    'Plivo: buy one Australian mobile number (Phone Numbers > Buy), link it to that application, and paste it below as the shared number. Australian numbers need Plivo\'s compliance approval first.',
+                    'Save, then Test. Test checks every provider that has keys, so both can be tried before Wes chooses.',
+                ],
+                'tips' => [
+                    'List prices (US$, 2 Jan 2027): a number is 8.25 a month at Twilio and 5.00 at Plivo; putting a call through to a mobile is about 0.075 and 0.073 a minute; a text out 0.0515 and 0.0451.',
+                    'With the shared number, a listing costs only its calls and texts: about US$2.40 in a typical month.',
+                    'In demo mode calls and texts are captured and never sent; Test only reads the accounts.',
+                ],
+                'fields' => [
+                    ['name' => 'provider', 'label' => 'Provider for new private numbers', 'config' => 'messaging.voice.provider', 'type' => 'select', 'options' => PhoneProviders::options()],
+                    ['name' => 'twilio_shared', 'label' => 'Twilio shared number', 'config' => 'messaging.voice.shared_number', 'help' => 'For example +61480000000.'],
+                    ['name' => 'plivo_auth_id', 'label' => 'Plivo Auth ID', 'config' => 'messaging.plivo.auth_id', 'help' => 'Starts with MA or SA.'],
+                    ['name' => 'plivo_auth_token', 'label' => 'Plivo Auth token', 'config' => 'messaging.plivo.auth_token', 'secret' => true],
+                    ['name' => 'plivo_app_id', 'label' => 'Plivo application ID', 'config' => 'messaging.plivo.app_id'],
+                    ['name' => 'plivo_shared', 'label' => 'Plivo shared number', 'config' => 'messaging.plivo.shared_number', 'help' => 'For example +61480000000.'],
+                    ['name' => 'plivo_compliance', 'label' => 'Plivo Australian compliance ID (for a listing\'s own number)', 'config' => 'messaging.plivo.compliance_id'],
+                ],
+                'required' => ['twilio' => ['twilio_shared'], 'plivo' => ['plivo_auth_id', 'plivo_auth_token', 'plivo_app_id', 'plivo_shared']],
+                'switch' => 'provider',
+                'test' => PrivateNumbersTest::class,
+                'test_input' => null,
             ],
             [
                 'key' => 'address',

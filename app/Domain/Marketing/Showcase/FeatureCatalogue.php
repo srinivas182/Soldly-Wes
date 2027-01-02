@@ -187,6 +187,7 @@ final class FeatureCatalogue
         '0.2' => 'Architecture.', '0.3' => 'Data model.', '0.4' => 'Design system.', '0.5' => 'Event backbone.',
         '1' => 'The first public site, since replaced.',
         '72' => 'Property Card: off on the real site until Wes approves it (on in the demo for testing); the website gets it then.',
+        '73' => 'Private numbers for less: which phone provider (Twilio or Plivo) is an HQ setting; what sellers see about their private number stays on the site under sprint 71 and is updated there.',
         '6' => 'Enquiries and inspections, shown under sprint 7.',
         '8' => 'Compliance and settlement, part of the sale flow under sprint 17.',
         '12' => 'Covered by brand kits and campaigns.',

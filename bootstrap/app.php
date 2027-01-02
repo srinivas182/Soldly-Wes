@@ -27,6 +27,7 @@ use App\Http\Middleware\ServerTiming;
 use App\Http\Middleware\SetCurrentAgency;
 use App\Http\Middleware\ShareSignInAcrossSubdomains;
 use App\Http\Middleware\ThrottlePerRoute;
+use App\Http\Middleware\VoiceDialect;
 use App\Http\Middleware\WidgetAccess;
 use App\Support\ErrorAlerts;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -72,7 +73,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->api(append: [ScanUploads::class]); // Sprint 62.1: API uploads too
 
         // Stripe signs its webhooks; they carry no CSRF token.
-        $middleware->validateCsrfTokens(except: ['webhooks/stripe', 'webhooks/portals/*', 'webhooks/inbound/*', 'webhooks/twilio/*', 'webhooks/twilio/voice/*', 'webhooks/verification/*', 'webhooks/mcs/*', 'crm/webhooks/*', 'internal/cells/*', 'buyer-alerts/*/unsubscribe', 'proposals/*/views', 'mcp']);
+        $middleware->validateCsrfTokens(except: ['webhooks/stripe', 'webhooks/portals/*', 'webhooks/inbound/*', 'webhooks/twilio/*', 'webhooks/twilio/voice/*', 'webhooks/plivo/*', 'webhooks/plivo/voice/*', 'webhooks/verification/*', 'webhooks/mcs/*', 'crm/webhooks/*', 'internal/cells/*', 'buyer-alerts/*/unsubscribe', 'proposals/*/views', 'mcp']);
 
         $middleware->alias([
             'throttle' => ThrottlePerRoute::class, // each action has its own limit (Wes demo guide, 20 Dec 2026)
@@ -87,6 +88,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'widget' => WidgetAccess::class,
             'api.etag' => ApiEtag::class,
             'api.idempotent' => ApiIdempotency::class,
+            'voice.dialect' => VoiceDialect::class, // Sprint 73.1: Twilio or Plivo call instructions
         ]);
 
         // Pages of the other site answer 404 before any sign-in redirect.

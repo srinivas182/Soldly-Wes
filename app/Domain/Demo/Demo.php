@@ -62,6 +62,9 @@ class Demo
         if (strtoupper($method) === 'GET' && in_array($host, ['api.twilio.com', 'numbers.twilio.com'], true) && ! str_starts_with((string) config('messaging.twilio.account_sid'), 'ACdemo')) {
             return true; // Sprint 71.13: reading the real account (HQ's Test button) is safe; sending and buying stay captured
         }
+        if (strtoupper($method) === 'GET' && $host === 'api.plivo.com' && filled(config('messaging.plivo.auth_id'))) {
+            return true; // Sprint 73.1: the same for Plivo's account, application and numbers
+        }
         if ($host === 'api.stripe.com') {
             return str_starts_with((string) config('services.stripe.secret'), 'sk_test_'); // Stripe's own test mode is safe
         }

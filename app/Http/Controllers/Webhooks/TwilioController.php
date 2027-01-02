@@ -13,6 +13,8 @@ use App\Domain\Messaging\SmsRules;
 use App\Domain\Messaging\TwilioClient;
 use App\Domain\Voice\PhoneLines;
 use App\Domain\Voice\PrivateLines;
+use App\Domain\Voice\Providers\PlivoProvider;
+use App\Domain\Voice\Providers\TwilioProvider;
 use App\Domain\Voice\VoiceAgent;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
@@ -20,20 +22,39 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-/** Texts and WhatsApp messages to SoldSolo's number, and delivery reports, from Twilio. */
+/** Texts and WhatsApp messages to SoldSolo's number, and delivery reports, from Twilio; and (Sprint 73.1) texts to Plivo numbers. */
 class TwilioController extends Controller
 {
     public function __construct(private readonly TwilioClient $twilio) {}
 
     public function message(Request $request, Inbox $inbox, WhatsAppChannel $whatsapp): Response
     {
-        if (! $this->twilio->validSignature($request->fullUrl(), $request->post(), $request->header('X-Twilio-Signature'))) {
+        $twilio = app(TwilioProvider::class);
+        if (! $twilio->validSignature($request)) {
             return response('', 403);
         }
-        $from = (string) $request->post('From', '');
+
+        return $this->receive($twilio->text($request), $inbox, $whatsapp);
+    }
+
+    /** Sprint 73.1: texts to private sellers' Plivo numbers, handled exactly like Twilio's. */
+    public function plivo(Request $request, Inbox $inbox, WhatsAppChannel $whatsapp): Response
+    {
+        $plivo = app(PlivoProvider::class);
+        if (! $plivo->validSignature($request)) {
+            return response('', 403);
+        }
+
+        return $this->receive($plivo->text($request), $inbox, $whatsapp);
+    }
+
+    /** @param array{id: string, from: string, to: string, body: string} $text */
+    private function receive(array $text, Inbox $inbox, WhatsAppChannel $whatsapp): Response
+    {
+        $from = $text['from'];
         $channel = str_starts_with($from, 'whatsapp:') ? 'whatsapp' : 'sms';
         $mobile = Phone::normalise(str_replace('whatsapp:', '', $from));
-        $body = trim((string) $request->post('Body', ''));
+        $body = $text['body'];
         $contacts = Contact::query()->where('mobile', $mobile)->whereNull('merged_into_id');
 
         if ($mobile === null || $body === '') {
@@ -52,7 +73,7 @@ class TwilioController extends Controller
         }
 
         // Sprint 71.5: a text to a private seller's number goes on to the seller (or, from the seller, to the buyer).
-        $line = $channel === 'sms' ? app(PhoneLines::class)->findByNumber((string) $request->post('To', '')) : null;
+        $line = $channel === 'sms' ? app(PhoneLines::class)->findByNumber($text['to']) : null;
         if ($line !== null && $line->mode === 'private') {
             app(PrivateLines::class)->text($line, $mobile, $body, app(VoiceAgent::class));
 
@@ -60,10 +81,10 @@ class TwilioController extends Controller
         }
 
         // A text to an agent's own number (Sprint 33.6): their agency's thread with this person, or a new one.
-        $owner = $channel === 'sms' ? app(AgentNumbers::class)->owner((string) Phone::normalise((string) $request->post('To', ''))) : null;
+        $owner = $channel === 'sms' ? app(AgentNumbers::class)->owner((string) Phone::normalise($text['to'])) : null;
         if ($owner !== null) {
             $conversation = $this->agentThread((int) $owner->agency_id, (int) $owner->user_id, $mobile, $inbox);
-            $inbox->receive($conversation, $body, 'sms', 'contact', ['provider_id' => (string) $request->post('MessageSid', ''), 'to_agent_number' => true]);
+            $inbox->receive($conversation, $body, 'sms', 'contact', ['provider_id' => $text['id'], 'to_agent_number' => true]);
 
             return $this->twiml();
         }
@@ -74,7 +95,7 @@ class TwilioController extends Controller
 
             return $this->twiml();
         }
-        $inbox->receive($conversation, $body, $channel, 'contact', ['provider_id' => (string) $request->post('MessageSid', '')]);
+        $inbox->receive($conversation, $body, $channel, 'contact', ['provider_id' => $text['id']]);
         if ($channel === 'whatsapp') {
             try {
                 $whatsapp->release($conversation->id);
