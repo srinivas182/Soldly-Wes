@@ -69,9 +69,11 @@ class PropertyCardController extends Controller
         Route::delete('property-card/{card}/things/{thing}', [ThingController::class, 'destroy'])->where('card', $id)->whereNumber('thing')->name('property-card.things.destroy');
         Route::post('property-card/{card}/things/{thing}/receipt', [ThingController::class, 'receipt'])->where('card', $id)->whereNumber('thing')->middleware('throttle:30,1')->name('property-card.things.receipt');
         Route::delete('property-card/{card}/things/{thing}/receipt', [ThingController::class, 'removeReceipt'])->where('card', $id)->whereNumber('thing')->name('property-card.things.receipt.destroy');
+        Route::post('property-card/{card}/things/{thing}/value', [ThingController::class, 'value'])->where('card', $id)->whereNumber('thing')->middleware('throttle:20,1')->name('property-card.things.value'); // Sprint 76.2
         // Sprint 72.5: helpers by link
         Route::post('property-card/{card}/links', [HelpLinkController::class, 'store'])->where('card', $id)->middleware('throttle:20,1')->name('property-card.links.store');
         Route::delete('property-card/{card}/links/{link}', [HelpLinkController::class, 'end'])->where('card', $id)->whereNumber('link')->name('property-card.links.end');
+        Route::post('property-card/{card}/links/{link}/renew', [HelpLinkController::class, 'renew'])->where('card', $id)->whereNumber('link')->middleware('throttle:20,1')->name('property-card.links.renew'); // Sprint 76.3
         Route::post('property-card/{card}/helper/keep', [HelpLinkController::class, 'keep'])->where('card', $id)->middleware('throttle:120,1')->name('property-card.helper.keep');
         Route::post('property-card/{card}/helper/remove', [HelpLinkController::class, 'remove'])->where('card', $id)->middleware('throttle:120,1')->name('property-card.helper.remove');
         Route::post('property-card/{card}/to-listing', [self::class, 'toListing'])->where('card', $id)->middleware('throttle:10,1')->name('property-card.to-listing'); // Sprint 72.7

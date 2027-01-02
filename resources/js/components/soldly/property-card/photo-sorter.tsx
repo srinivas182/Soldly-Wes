@@ -11,6 +11,8 @@ export interface WaitingPhoto {
     label: boolean;
     appliance: string | null;
     sorted: boolean;
+    /** Sprint 76.3: who sent it by link, such as "Sam Lee (photographer)". */
+    from?: string | null;
 }
 
 type Row = { room: string; caption: string; note: string };
@@ -171,6 +173,7 @@ export function PhotoSorter({
                                         className="aspect-[4/3] w-full rounded-lg object-cover sm:w-32"
                                     />
                                     <div className="grid gap-2">
+                                        {p.from && <p className="text-brand-muted text-xs font-semibold">From {p.from}</p>}
                                         <label className="grid gap-1 text-sm">
                                             <span className="font-semibold">Room</span>
                                             <select

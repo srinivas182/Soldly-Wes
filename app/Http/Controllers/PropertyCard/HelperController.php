@@ -10,8 +10,10 @@ use App\Domain\PropertyCard\Models\PropertyCardFile;
 use App\Domain\PropertyCard\Models\PropertyCardLink;
 use App\Domain\PropertyCard\Models\PropertyCardRoom;
 use App\Domain\PropertyCard\Models\PropertyCardThing;
+use App\Domain\PropertyCard\PhotoSorter;
 use App\Domain\PropertyCard\PropertyCards;
 use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -33,6 +35,8 @@ class HelperController extends Controller
     {
         $t = '[A-Za-z0-9]{40}';
         Route::get('card-help/{token}', [self::class, 'show'])->where('token', $t)->middleware('throttle:60,1')->name('card-help.show');
+        // Sprint 76.3: all the photos at once (also the address a photography platform can send to)
+        Route::post('card-help/{token}/photos/bulk', [self::class, 'bulk'])->where('token', $t)->middleware('throttle:30,1')->name('card-help.photos.bulk');
         Route::post('card-help/{token}/rooms/{room}/photos', [self::class, 'photos'])->where('token', $t)->whereNumber('room')->middleware('throttle:30,1')->name('card-help.photos');
         Route::put('card-help/{token}/rooms/{room}', [self::class, 'fill'])->where('token', $t)->whereNumber('room')->middleware('throttle:120,1')->name('card-help.fill');
         Route::post('card-help/{token}/rooms/{room}/things', [self::class, 'thing'])->where('token', $t)->whereNumber('room')->middleware('throttle:30,1')->name('card-help.things');
@@ -67,6 +71,27 @@ class HelperController extends Controller
             ])->values(),
             'choices' => ['floors' => CardChoices::FLOORS, 'walls' => CardChoices::WALLS, 'benches' => CardChoices::BENCHES, 'things' => CardChoices::THINGS, 'powerSources' => CardChoices::POWER_SOURCES],
         ])->toResponse(request()));
+    }
+
+    /**
+     * All the photos at once (Sprint 76.3, minutes of 2 Jan 2027): 8 at a time, sorted by AI, waiting for the owner to
+     * check where they go. A photography platform can send to the same address (multipart "photos[]"), as long as the
+     * link is live.
+     */
+    public function bulk(Request $request, string $token, PhotoSorter $sorter): RedirectResponse|JsonResponse
+    {
+        $link = self::link($token);
+        $request->validate([
+            'photos' => ['required', 'array', 'max:'.PhotoSorter::BATCH],
+            'photos.*' => ['file', 'image', 'max:20480'],
+        ], ['photos.max' => 'Send up to '.PhotoSorter::BATCH.' photos at a time.', 'photos.*.image' => 'Only photos can be sent here.']);
+        $bytes = array_values(array_map(fn ($f) => (string) file_get_contents($f->getRealPath()), $request->file('photos')));
+        $stored = $sorter->add(self::card($link), $bytes, $link->id);
+        if ($request->expectsJson()) {
+            return response()->json(['received' => count($stored), 'until' => $link->expires_at->toIso8601String()]);
+        }
+
+        return back()->with('status', 'Thank you. Your photos are with the owner.');
     }
 
     public function photos(Request $request, string $token, int $room): RedirectResponse
