@@ -2,6 +2,7 @@
 
 namespace App\Domain\Demo;
 
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
@@ -65,6 +66,9 @@ class Demo
         if (strtoupper($method) === 'GET' && $host === 'api.plivo.com' && filled(config('messaging.plivo.auth_id'))) {
             return true; // Sprint 73.1: the same for Plivo's account, application and numbers
         }
+        if (strtoupper($method) === 'GET' && in_array($host, self::pricePageHosts(), true)) {
+            return true; // Sprint 75.3: reading a portal's public price page for HQ's AI price check is safe
+        }
         if ($host === 'api.stripe.com') {
             return str_starts_with((string) config('services.stripe.secret'), 'sk_test_'); // Stripe's own test mode is safe
         }
@@ -110,5 +114,22 @@ class Demo
         }
 
         return $payload;
+    }
+
+    /**
+     * The hosts of the portals' public price pages HQ entered (Sprint 75.3).
+     *
+     * @return list<string>
+     */
+    private static function pricePageHosts(): array
+    {
+        try {
+            return array_values(array_filter(array_map(
+                fn ($url) => strtolower((string) parse_url((string) $url, PHP_URL_HOST)),
+                DB::table('portals')->whereNotNull('price_page_url')->pluck('price_page_url')->all(),
+            )));
+        } catch (\Throwable) {
+            return [];
+        }
     }
 }
