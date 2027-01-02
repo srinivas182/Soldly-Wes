@@ -101,6 +101,29 @@ class SellerCheckoutTest extends BillingTestCase
         $this->actingAs($this->seller)->get('/seller')->assertInertia(fn (AssertableInertia $page) => $page->where('listings.0.package', 'Plus'));
     }
 
+    public function test_my_sale_shows_your_package_and_upgrades_at_the_difference_only(): void
+    {
+        // Minutes of 2 Jan 2027 (Sprint 75.2): choose and upgrade packages from the seller dashboard.
+        $this->actingAs($this->seller)->get('/seller')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('listings.0.packages.current', null)
+            ->where('listings.0.packages.options.0.upgrade', false)
+            ->has('listings.0.packages.options.0.pay'));
+
+        $this->fakeCheckout();
+        $this->actingAs($this->seller)->post('/seller/listings/'.$this->listing->public_id.'/checkout', ['package' => 'essentials']);
+        $this->pay(Order::query()->sole());
+
+        $this->actingAs($this->seller)->get('/seller')->assertInertia(function (AssertableInertia $page): void {
+            $page->where('listings.0.packages.current.name', 'Essentials')
+                ->where('listings.0.packages.options', function ($options): bool {
+                    $plus = collect($options)->firstWhere('slug', 'plus');
+
+                    return $plus !== null && $plus['upgrade'] === true && $plus['pay_cents'] === 142450 - 76450 && $plus['pay'] === '$660'
+                        && collect($options)->doesntContain('slug', 'essentials');
+                });
+        });
+    }
+
     public function test_upgrades_cost_the_difference_and_add_ons_are_bought_once(): void
     {
         $this->fakeCheckout();

@@ -1,3 +1,4 @@
+import { type PackageChoicesData, PackagePanel } from '@/components/soldly/package-panel';
 import { type CoachCheck, PriceCoachCard } from '@/components/soldly/price-coach';
 import { Link, router } from '@inertiajs/react';
 import { CalendarCheck, ExternalLink, Home, Mail, MessageSquareQuote, Sparkles } from 'lucide-react';
@@ -29,6 +30,8 @@ interface SellerListing {
     baths: number | null;
     cars: number | null;
     package: string | null;
+    /** Sprint 75.2: "Your package" with upgrades at the difference only. */
+    packages?: PackageChoicesData | null;
     review: { status: string; label: string; reason: string | null; due_at: string } | null;
     canSubmit: boolean;
     score?: number;
@@ -317,6 +320,7 @@ export default function SellerHome({
                                         </Link>
                                     )}
                                 </div>
+                                {listing.packages && <PackagePanel listingId={listing.id} address={listing.address} data={listing.packages} />}
                                 {listing.score !== undefined && (
                                     <p className="mt-2 flex items-center gap-2 text-sm">
                                         <ScoreRing score={listing.score} size="sm" />
