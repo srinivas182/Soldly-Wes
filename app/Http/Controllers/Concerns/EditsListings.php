@@ -425,6 +425,37 @@ trait EditsListings
         return response()->json(['draft' => $draft, 'listing' => $studio->state($model->refresh())]);
     }
 
+    /** "Draft my listing with AI" from the photos (Sprint 74): fills in and saves everything, for the seller to check. */
+    public function aiDraft(Request $request, string $listing, ListingWriter $writer, ListingAccess $access, ListingStudio $studio, MediaLibrary $library): JsonResponse
+    {
+        $model = $this->editable($request, $listing, $access);
+        $data = $request->validate(['tone' => ['nullable', Rule::in(array_keys(ListingWriter::TONES))]]);
+        $draft = $writer->draftListing($model, $this->editor($request), $data['tone'] ?? 'warm');
+        $model->refresh();
+
+        return response()->json(['draft' => $draft, 'listing' => $studio->state($model), 'media' => $library->present($model)]);
+    }
+
+    /** Keep or remove one thing the AI took from the photos (Sprint 74). */
+    public function aiDraftCheck(Request $request, string $listing, ListingWriter $writer, ListingAccess $access, ListingStudio $studio): JsonResponse
+    {
+        $model = $this->editable($request, $listing, $access);
+        $data = $request->validate(['phrase' => ['required', 'string', 'max:120'], 'keep' => ['required', 'boolean']]);
+        $writer->checkDraft($model, $this->editor($request), $data['phrase'], (bool) $data['keep']);
+
+        return response()->json(['listing' => $studio->state($model->refresh())]);
+    }
+
+    /** "Warmer", "Shorter", "More about the kitchen": rewrite the saved headline and description (Sprint 74). */
+    public function aiDraftChange(Request $request, string $listing, ListingWriter $writer, ListingAccess $access, ListingStudio $studio): JsonResponse
+    {
+        $model = $this->editable($request, $listing, $access);
+        $data = $request->validate(['instruction' => ['required', 'string', 'max:300']]);
+        $issues = $writer->revise($model, $this->editor($request), $data['instruction']);
+
+        return response()->json(['issues' => $issues, 'listing' => $studio->state($model->refresh())]);
+    }
+
     /** See it as buyers will (Sprint 44.3): the real public page with the checks beside it. */
     public function preview(Request $request, string $listing, ListingPreview $preview, ListingAccess $access, Seo $seo): Response
     {

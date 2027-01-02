@@ -221,6 +221,213 @@ TXT;
     }
 
     /**
+     * Sprint 74 (Wes, 2 Jan 2027): "Draft my listing with AI". From the photos (and any facts already typed) one request
+     * fills in the headline (three to choose from), the description, the features and highlights it can see, each photo's
+     * room and the cover photo, and the bedrooms, bathrooms and car spaces when the seller has not entered them. It is
+     * saved straight away so the seller only checks it; anything taken from the photos that the facts don't show comes
+     * back in "to_confirm", and counts from photos are always flagged, as a photo may not show every room.
+     *
+     * @return array{headlines: list<string>, filled: list<string>, to_confirm: list<string>, issues: list<array{key: string, message: string, found: string}>}
+     *
+     * @throws ValidationException
+     */
+    public function draftListing(Listing $listing, User $by, string $tone = 'warm'): array
+    {
+        $this->assertAllowance($listing);
+        [$seen, $shown] = $this->photosAndDocuments($listing);
+        if ($shown['photos'] === []) {
+            throw ValidationException::withMessages(['ai' => 'Add some photos first, then the AI can draft your listing from them.']);
+        }
+
+        $allowed = array_merge(...array_values((array) config('listing.features')));
+        $home = $listing->category->value !== 'land';
+        $ask = "Facts the seller has entered (JSON):\n".json_encode($this->facts->for($listing), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
+            ."\n\nTone: ".match ($tone) {
+                'premium' => 'premium: polished and calm, never flowery',
+                'straightforward' => 'straightforward: short sentences, just the facts',
+                default => 'warm: friendly and inviting, still factual',
+            }
+        ."\n\nDRAFT THE WHOLE LISTING FROM THE PHOTOS. The seller's photos are attached, numbered in the order buyers see them. "
+        .'Write three headlines that make a buyer want to click, each built on the strongest thing the photos show (light, the kitchen, '
+        .'outdoor living, space), and a description built mainly from what the photos show, room by room in the order of the photos. '
+        .'Never guess beyond the photos and facts: no views unless one is in a photo, no brands, ages, sizes, distances or condition judgements.'
+        ."\n\nReply with JSON only, with these keys:\n"
+        .'{"headlines": ["...", "...", "..."], "description": "...", '
+        .'"features": [keys from the allowed list clearly visible in a photo], '
+        .'"highlights": [up to 8 short phrases naming visible finishes, e.g. "stone benchtops"], '
+        .'"rooms": [{"photo": 1, "room": one of '.json_encode(array_keys(PhotoCoach::ROOMS)).'}], '
+        .'"cover": the number of the photo that would make the best first photo for buyers, '
+        .($home ? '"bedrooms": number of different bedrooms you can see or null, "bathrooms": number of different bathrooms you can see or null, "car_spaces": car spaces you can see or null, ' : '')
+        .'"to_confirm": [short phrases (at most 8) you used from the photos that the facts don\'t show]}'
+        ."\n\nAllowed feature keys and names:\n".json_encode($allowed, JSON_UNESCAPED_SLASHES);
+
+        $rules = Brand::text($listing->agency_id !== null ? trim(self::WRITER_RULES."\n".app(BrandKits::class)->forListing($listing)->voice()) : self::WRITER_RULES);
+        $result = $this->run(fn () => $this->ai->complete((string) config('ai.models.writer'), $rules, [...$seen, ['type' => 'text', 'text' => $ask]], 4000), retries: 1);
+        $json = $result->json();
+
+        $headlines = array_values(array_slice(array_filter(array_map(
+            fn ($h) => is_string($h) ? rtrim(Str::of($h)->squish()->toString(), '.!') : '',
+            (array) ($json['headlines'] ?? []),
+        ), fn (string $h) => $h !== '' && mb_strlen($h) <= 80), 0, 3));
+        $description = trim(preg_replace("/\n{3,}/", "\n\n", (string) ($json['description'] ?? '')) ?? '');
+        if ($headlines === [] || $description === '') {
+            throw ValidationException::withMessages(['ai' => 'The AI did not return a usable draft. Please try again.']);
+        }
+
+        $filled = ['headline', 'description'];
+        $toConfirm = array_values(array_filter(array_map(fn ($c) => is_string($c) ? Str::limit(Str::squish($c), 80, '') : '', (array) ($json['to_confirm'] ?? [])), fn (string $c) => $c !== ''));
+
+        $features = array_values(array_filter((array) ($json['features'] ?? []), fn ($f) => is_string($f) && isset($allowed[$f])));
+        $newFeatures = array_values(array_unique([...($listing->features ?? []), ...$features]));
+        if (count($newFeatures) > count($listing->features ?? [])) {
+            $filled[] = 'features';
+        }
+        $highlights = array_values(array_unique(array_filter(array_map(
+            fn ($h) => is_string($h) ? Str::of($h)->squish()->lower()->limit(60, '')->toString() : '',
+            array_slice((array) ($json['highlights'] ?? []), 0, 8),
+        ))));
+        $newHighlights = array_values(array_unique([...($listing->highlights ?? []), ...$highlights]));
+
+        $changes = ['headline' => $headlines[0], 'description' => $description, 'features' => $newFeatures, 'highlights' => $newHighlights];
+        if ($home) {
+            foreach (['bedrooms' => 'bedroom', 'bathrooms' => 'bathroom', 'car_spaces' => 'car space'] as $field => $word) {
+                $n = $json[$field] ?? null;
+                if ($listing->getAttribute($field) === null && is_numeric($n) && (int) $n > 0 && (int) $n <= 20) {
+                    $changes[$field] = (int) $n;
+                    $filled[] = $field;
+                    array_unshift($toConfirm, (int) $n.' '.Str::plural($word, (int) $n).' (counted from the photos)');
+                }
+            }
+        }
+        $toConfirm = array_slice(array_values(array_unique($toConfirm)), 0, 10);
+
+        DB::transaction(function () use ($listing, $changes, $json, $shown, &$filled): void {
+            $listing->forceFill([
+                ...$changes,
+                'ai_assisted' => [...($listing->ai_assisted ?? []), 'headline' => sha1($changes['headline']), 'description' => sha1($changes['description'])],
+            ])->save();
+
+            // Rooms for photos the seller has not named, and the cover photo moved to the front.
+            $photos = $listing->media()->where('type', MediaType::Photo->value)->whereIn('id', $shown['photos'])->orderBy('position')->get()->values();
+            $named = 0;
+            foreach ((array) ($json['rooms'] ?? []) as $r) {
+                $i = is_array($r) && is_numeric($r['photo'] ?? null) ? (int) $r['photo'] - 1 : -1;
+                $room = is_array($r) ? ($r['room'] ?? null) : null;
+                $photo = $photos[$i] ?? null;
+                if ($photo instanceof ListingMedia && is_string($room) && isset(PhotoCoach::ROOMS[$room]) && blank($photo->room)) {
+                    $photo->forceFill(['room' => $room])->save();
+                    $named++;
+                }
+            }
+            if ($named > 0) {
+                $filled[] = 'rooms';
+            }
+            $cover = is_numeric($json['cover'] ?? null) ? $photos[(int) $json['cover'] - 1] ?? null : null;
+            if ($cover instanceof ListingMedia && $cover->id !== $photos->first()?->id) {
+                $all = $listing->media()->where('type', MediaType::Photo->value)->orderBy('position')->get();
+                $order = [$cover, ...$all->reject(fn (ListingMedia $m) => $m->id === $cover->id)->all()];
+                $positions = $all->pluck('position')->sort()->values();
+                foreach ($order as $n => $m) {
+                    $m->forceFill(['position' => (int) $positions[$n]])->save();
+                }
+                $filled[] = 'cover';
+            }
+        });
+
+        $issues = $this->wording->check($changes['headline']."\n".$description, $listing);
+        $this->log($listing, $by, 'draft_listing', $result, ['tone' => $tone, 'shown' => $shown], ['headlines' => $headlines, 'description' => $description, 'filled' => $filled, 'to_confirm' => $toConfirm]);
+
+        return ['headlines' => $headlines, 'filled' => $filled, 'to_confirm' => $toConfirm, 'issues' => $issues];
+    }
+
+    /**
+     * The latest "Draft my listing with AI" for the studio (Sprint 74): the headlines to choose from and what is still
+     * to check. Null when there is none.
+     *
+     * @return array{headlines: list<string>, filled: list<string>, to_confirm: list<string>}|null
+     */
+    public function lastDraft(Listing $listing): ?array
+    {
+        $row = DB::table('listing_ai_generations')->where('listing_id', $listing->id)->where('kind', 'draft_listing')->latest('id')->first();
+        if ($row === null) {
+            return null;
+        }
+        $out = (array) json_decode((string) $row->output, true);
+
+        return [
+            'headlines' => array_values(array_filter((array) ($out['headlines'] ?? []), 'is_string')),
+            'filled' => array_values(array_filter((array) ($out['filled'] ?? []), 'is_string')),
+            'to_confirm' => array_values(array_filter((array) ($out['to_confirm'] ?? []), 'is_string')),
+        ];
+    }
+
+    /**
+     * The seller keeps or removes one thing the AI took from the photos (Sprint 74). Keeping it just ticks it off;
+     * removing a count clears that number, and removing anything else takes it out of the highlights and rewrites
+     * the headline and description without it.
+     *
+     * @throws ValidationException
+     */
+    public function checkDraft(Listing $listing, User $by, string $phrase, bool $keep): void
+    {
+        $row = DB::table('listing_ai_generations')->where('listing_id', $listing->id)->where('kind', 'draft_listing')->latest('id')->first();
+        $out = $row !== null ? (array) json_decode((string) $row->output, true) : [];
+        $left = array_values(array_filter((array) ($out['to_confirm'] ?? []), 'is_string'));
+        abort_unless(in_array($phrase, $left, true), 404);
+
+        if (! $keep) {
+            if (preg_match('/^\d+ (bedroom|bathroom|car space)s? \(counted from the photos\)$/', $phrase, $m) === 1) {
+                $field = ['bedroom' => 'bedrooms', 'bathroom' => 'bathrooms', 'car space' => 'car_spaces'][$m[1]];
+                $listing->forceFill([$field => null])->save();
+            } else {
+                $lower = Str::lower($phrase);
+                $listing->forceFill(['highlights' => array_values(array_filter($listing->highlights ?? [], fn (string $h) => $h !== $lower))])->save();
+                $this->revise($listing, $by, 'Remove every mention of "'.$phrase.'": the seller says it is not right. Change nothing else.');
+            }
+        }
+
+        $out['to_confirm'] = array_values(array_diff($left, [$phrase]));
+        DB::table('listing_ai_generations')->where('id', $row?->id)->update(['output' => json_encode($out, JSON_UNESCAPED_UNICODE), 'updated_at' => now()]);
+    }
+
+    /**
+     * Rewrites the saved headline and description as the seller asks ("Warmer", "More about the kitchen"),
+     * still from the photos and facts only (Sprint 74). Saved straight away.
+     *
+     * @return list<array{key: string, message: string, found: string}> wording issues in the new text
+     *
+     * @throws ValidationException
+     */
+    public function revise(Listing $listing, User $by, string $instruction): array
+    {
+        $this->assertAllowance($listing);
+        $instruction = trim(Str::limit(strip_tags($instruction), 300, ''));
+        [$seen, $shown] = $this->photosAndDocuments($listing);
+        $ask = "Facts (JSON):\n".json_encode($this->facts->for($listing), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
+            ."\n\nCurrent headline: ".$listing->headline."\nCurrent description:\n".$listing->description
+            ."\n\nTHE SELLER ASKS: ".$instruction
+            ."\nRewrite the headline and description to do that. Keep everything else as it is. Use only the facts and what the attached photos clearly show; "
+            .'if the request needs something that is in neither, leave it out. Reply with JSON only: {"headline": "...", "description": "..."}';
+        $rules = Brand::text($listing->agency_id !== null ? trim(self::WRITER_RULES."\n".app(BrandKits::class)->forListing($listing)->voice()) : self::WRITER_RULES);
+        $result = $this->run(fn () => $this->ai->complete((string) config('ai.models.writer'), $rules, [...$seen, ['type' => 'text', 'text' => $ask]], 3000), retries: 1);
+        $json = $result->json();
+
+        $headline = rtrim(Str::of((string) ($json['headline'] ?? ''))->squish()->toString(), '.!');
+        $description = trim(preg_replace("/\n{3,}/", "\n\n", (string) ($json['description'] ?? '')) ?? '');
+        if ($headline === '' || mb_strlen($headline) > 80 || $description === '') {
+            throw ValidationException::withMessages(['ai' => 'The AI did not return a usable draft. Please try again.']);
+        }
+        $listing->forceFill([
+            'headline' => $headline, 'description' => $description,
+            'ai_assisted' => [...($listing->ai_assisted ?? []), 'headline' => sha1($headline), 'description' => sha1($description)],
+        ])->save();
+        $issues = $this->wording->check($headline."\n".$description, $listing);
+        $this->log($listing, $by, 'revise', $result, ['instruction' => $instruction, 'shown' => $shown], ['headline' => $headline, 'description' => $description]);
+
+        return $issues;
+    }
+
+    /**
      * The photos (in the order buyers see them, each named with its room) and up to two PDF documents, as content
      * blocks for the writer (Sprint 71.2), and what was sent, for the log.
      *

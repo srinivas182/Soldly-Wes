@@ -202,6 +202,86 @@ class ListingAiTest extends TestCase
         $this->assertStringContainsString('PHOTOS AND DOCUMENTS', end($content)['text']);
     }
 
+    public function test_draft_my_listing_fills_everything_from_the_photos_for_the_seller_to_check(): void
+    {
+        // Sprint 74 (Wes, 2 Jan 2027): add photos, one tap, the listing is drafted and saved.
+        $this->listing->forceFill(['car_spaces' => null])->save();
+        $this->addPhoto();
+        $this->addPhoto();
+        $this->ai->push(json_encode([
+            'headlines' => ['Light-filled family living with a stone kitchen.', 'Open-plan living opening to the deck', str_repeat('x', 90)],
+            'description' => "A bright three-bedroom house.\n\nThe kitchen has stone benchtops.",
+            'features' => ['deck', 'not-a-feature'],
+            'highlights' => ['Stone Benchtops', 'timber floors'],
+            'rooms' => [['photo' => 1, 'room' => 'living'], ['photo' => 2, 'room' => 'exterior'], ['photo' => 9, 'room' => 'kitchen']],
+            'cover' => 2,
+            'bedrooms' => 4, 'bathrooms' => 2, 'car_spaces' => 1,
+            'to_confirm' => ['stone benchtops'],
+        ]));
+        $photos = $this->listing->media()->orderBy('position')->pluck('id')->all();
+
+        $response = $this->actingAs($this->seller)->postJson($this->url('ai/draft'), [])->assertOk()
+            ->assertJsonPath('draft.headlines', ['Light-filled family living with a stone kitchen', 'Open-plan living opening to the deck'])
+            ->assertJsonPath('draft.to_confirm', ['1 car space (counted from the photos)', 'stone benchtops'])
+            ->assertJsonPath('listing.values.headline', 'Light-filled family living with a stone kitchen');
+        $this->assertEqualsCanonicalizing(['headline', 'description', 'features', 'car_spaces', 'rooms', 'cover'], $response->json('draft.filled'));
+        $this->assertCount(2, $response->json('media'));
+
+        $listing = $this->listing->refresh();
+        $this->assertSame("A bright three-bedroom house.\n\nThe kitchen has stone benchtops.", $listing->description);
+        $this->assertSame(['dishwasher', 'deck'], $listing->features);
+        $this->assertSame(['stone benchtops', 'timber floors'], $listing->highlights);
+        $this->assertSame(3, $listing->bedrooms); // the seller's own count is never replaced
+        $this->assertSame(1, $listing->car_spaces);
+        $this->assertSame('ai', ListingStudio::assisted($listing)['description']);
+        $order = $listing->media()->orderBy('position')->get();
+        $this->assertSame([$photos[1], $photos[0]], $order->pluck('id')->all()); // the cover photo first
+        $this->assertSame(['exterior', 'living'], $order->pluck('room')->all());
+        $this->assertStringContainsString('DRAFT THE WHOLE LISTING FROM THE PHOTOS', end($this->ai->calls[0]['content'])['text']);
+        $this->assertDatabaseHas('listing_ai_generations', ['listing_id' => $listing->id, 'kind' => 'draft_listing']);
+    }
+
+    public function test_things_taken_from_the_photos_are_kept_or_removed_in_one_tap_and_changes_can_be_asked_for(): void
+    {
+        $this->listing->forceFill(['car_spaces' => null])->save();
+        $this->addPhoto();
+        $this->ai->push(json_encode([
+            'headlines' => ['Bright home with a deck'], 'description' => 'A bright home with a deck and a pool.',
+            'highlights' => ['pool'], 'car_spaces' => 2, 'to_confirm' => ['pool', 'deck'],
+        ]));
+        $this->actingAs($this->seller)->postJson($this->url('ai/draft'), [])->assertOk()
+            ->assertJsonPath('listing.ai.draft.to_confirm', ['2 car spaces (counted from the photos)', 'pool', 'deck']);
+
+        // Keep: ticked off, nothing else changes.
+        $this->actingAs($this->seller)->postJson($this->url('ai/draft/check'), ['phrase' => 'deck', 'keep' => true])->assertOk()
+            ->assertJsonPath('listing.ai.draft.to_confirm', ['2 car spaces (counted from the photos)', 'pool']);
+        // Remove a count: the number is cleared, no AI needed.
+        $this->actingAs($this->seller)->postJson($this->url('ai/draft/check'), ['phrase' => '2 car spaces (counted from the photos)', 'keep' => false])->assertOk();
+        $this->assertNull($this->listing->refresh()->car_spaces);
+        // Remove anything else: out of the highlights and the text is rewritten without it.
+        $this->ai->push(json_encode(['headline' => 'Bright home with a deck', 'description' => 'A bright home with a deck.']));
+        $this->actingAs($this->seller)->postJson($this->url('ai/draft/check'), ['phrase' => 'pool', 'keep' => false])->assertOk()
+            ->assertJsonPath('listing.ai.draft.to_confirm', [])
+            ->assertJsonPath('listing.values.description', 'A bright home with a deck.');
+        $this->assertSame([], $this->listing->refresh()->highlights);
+        $this->assertStringContainsString('Remove every mention of "pool"', end($this->ai->calls[1]['content'])['text']);
+        $this->actingAs($this->seller)->postJson($this->url('ai/draft/check'), ['phrase' => 'not on the list', 'keep' => true])->assertNotFound();
+
+        // Ask for a change in their own words.
+        $this->ai->push(json_encode(['headline' => 'Sunny deck living', 'description' => 'A warm, sunny home with a deck.']));
+        $this->actingAs($this->seller)->postJson($this->url('ai/draft/change'), ['instruction' => 'Warmer'])->assertOk()
+            ->assertJsonPath('listing.values.headline', 'Sunny deck living')
+            ->assertJsonPath('listing.ai.assisted.description', 'ai');
+        $this->assertStringContainsString('THE SELLER ASKS: Warmer', end($this->ai->calls[2]['content'])['text']);
+    }
+
+    public function test_draft_my_listing_needs_photos(): void
+    {
+        $this->actingAs($this->seller)->postJson($this->url('ai/draft'), [])->assertStatus(422)
+            ->assertJsonPath('errors.ai.0', 'Add some photos first, then the AI can draft your listing from them.');
+        $this->assertSame([], $this->ai->calls);
+    }
+
     public function test_quick_changes_rewrite_the_current_description(): void
     {
         $this->listing->forceFill(['description' => 'My own notes about the house.'])->save();

@@ -11,6 +11,8 @@ export interface AiState {
     changes: Record<string, string>;
     /** Speaking the listing is switched on (Sprint 44.2). */
     voice?: boolean;
+    /** The latest "Draft my listing with AI" (Sprint 74). */
+    draft?: { headlines: string[]; filled: string[]; to_confirm: string[] } | null;
 }
 
 interface Draft {

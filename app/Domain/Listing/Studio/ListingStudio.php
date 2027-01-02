@@ -169,6 +169,7 @@ class ListingStudio
                 'tones' => ListingWriter::TONES,
                 'changes' => ListingWriter::CHANGES,
                 'voice' => app(Transcriber::class)->available(), // speak the listing (Sprint 44.2)
+                'draft' => $this->writer->lastDraft($listing), // "Draft my listing with AI" (Sprint 74)
             ],
         ];
     }
