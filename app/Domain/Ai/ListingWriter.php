@@ -407,14 +407,20 @@ TXT;
             ."\n\nCurrent headline: ".$listing->headline."\nCurrent description:\n".$listing->description
             ."\n\nTHE SELLER ASKS: ".$instruction
             ."\nRewrite the headline and description to do that. Keep everything else as it is. Use only the facts and what the attached photos clearly show; "
-            .'if the request needs something that is in neither, leave it out. Reply with JSON only: {"headline": "...", "description": "..."}';
+            .'if the request needs something that is in neither, leave it out. This replaces the reply format above: reply with JSON only: {"headline": "...", "description": "..."}';
         $rules = Brand::text($listing->agency_id !== null ? trim(self::WRITER_RULES."\n".app(BrandKits::class)->forListing($listing)->voice()) : self::WRITER_RULES);
         $result = $this->run(fn () => $this->ai->complete((string) config('ai.models.writer'), $rules, [...$seen, ['type' => 'text', 'text' => $ask]], 3000), retries: 1);
         $json = $result->json();
 
-        $headline = rtrim(Str::of((string) ($json['headline'] ?? ''))->squish()->toString(), '.!');
+        // The writing rules ask for "headlines" (a list); a rewrite may answer either way. A headline that is missing or
+        // too long keeps the current one, so a good description is never thrown away (live test, 2 Jan 2027).
+        $candidate = $json['headline'] ?? (is_array($json['headlines'] ?? null) ? ($json['headlines'][0] ?? '') : '');
+        $headline = rtrim(Str::of(is_string($candidate) ? $candidate : '')->squish()->toString(), '.!');
+        if ($headline === '' || mb_strlen($headline) > 80) {
+            $headline = (string) $listing->headline;
+        }
         $description = trim(preg_replace("/\n{3,}/", "\n\n", (string) ($json['description'] ?? '')) ?? '');
-        if ($headline === '' || mb_strlen($headline) > 80 || $description === '') {
+        if ($headline === '' || $description === '') {
             throw ValidationException::withMessages(['ai' => 'The AI did not return a usable draft. Please try again.']);
         }
         $listing->forceFill([

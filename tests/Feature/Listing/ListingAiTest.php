@@ -273,6 +273,15 @@ class ListingAiTest extends TestCase
             ->assertJsonPath('listing.values.headline', 'Sunny deck living')
             ->assertJsonPath('listing.ai.assisted.description', 'ai');
         $this->assertStringContainsString('THE SELLER ASKS: Warmer', end($this->ai->calls[2]['content'])['text']);
+
+        // A reply in the "headlines" list format is read too; a headline that is too long keeps the current one.
+        $this->ai->push(json_encode(['headlines' => ['Sunny deck living by the sea'], 'description' => 'Shorter.']));
+        $this->actingAs($this->seller)->postJson($this->url('ai/draft/change'), ['instruction' => 'Shorter'])->assertOk()
+            ->assertJsonPath('listing.values.headline', 'Sunny deck living by the sea');
+        $this->ai->push(json_encode(['headline' => str_repeat('x', 90), 'description' => 'More about the kitchen.']));
+        $this->actingAs($this->seller)->postJson($this->url('ai/draft/change'), ['instruction' => 'More about the kitchen'])->assertOk()
+            ->assertJsonPath('listing.values.headline', 'Sunny deck living by the sea')
+            ->assertJsonPath('listing.values.description', 'More about the kitchen.');
     }
 
     public function test_draft_my_listing_needs_photos(): void
