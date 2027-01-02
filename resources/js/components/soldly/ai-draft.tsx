@@ -255,13 +255,7 @@ export function AiDraft({ base, ai, photos, headline, disabled, onListing, onHea
                             </div>
                             {preview && (
                                 <>
-                                    <iframe
-                                        key={version}
-                                        title="Your listing as buyers will see it"
-                                        src={`${base}/preview?frame=1`}
-                                        className="border-brand-line h-[32rem] w-full border-y"
-                                        loading="lazy"
-                                    />
+                                    <PhoneFitFrame key={version} src={`${base}/preview?frame=1`} />
                                     <div className="flex flex-wrap items-center gap-3 p-3">
                                         <button
                                             type="button"
@@ -437,5 +431,51 @@ export function AiDraft({ base, ai, photos, headline, disabled, onListing, onHea
                 </div>
             )}
         </>
+    );
+}
+
+/** The narrowest page the buyer preview is drawn at; narrower cards show it scaled down, as on a real phone (Sprint 74.3). */
+const PAGE_WIDTH = 390;
+const FRAME_HEIGHT = 512;
+
+/**
+ * The buyer preview inside the card. On a phone the card is narrower than any phone screen, so the page is drawn at
+ * phone width and scaled to fit, rather than squeezed (which crowded the page's top bar).
+ */
+function PhoneFitFrame({ src }: { src: string }) {
+    const box = useRef<HTMLDivElement>(null);
+    const [width, setWidth] = useState<number | null>(null);
+
+    useEffect(() => {
+        const el = box.current;
+        if (!el) {
+            return;
+        }
+        const measure = () => setWidth(el.clientWidth);
+        measure();
+        if (typeof ResizeObserver === 'undefined') {
+            return;
+        }
+        const observer = new ResizeObserver(measure);
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, []);
+
+    const scale = width !== null && width < PAGE_WIDTH ? Math.max(width, 1) / PAGE_WIDTH : 1;
+
+    return (
+        <div ref={box} className="border-brand-line overflow-hidden border-y" style={{ height: FRAME_HEIGHT }}>
+            <iframe
+                title="Your listing as buyers will see it"
+                src={src}
+                loading="lazy"
+                className="block origin-top-left"
+                style={
+                    scale < 1
+                        ? { width: PAGE_WIDTH, height: FRAME_HEIGHT / scale, transform: `scale(${scale})` }
+                        : { width: '100%', height: FRAME_HEIGHT }
+                }
+            />
+        </div>
     );
 }
