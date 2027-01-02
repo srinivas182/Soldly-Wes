@@ -41,3 +41,4 @@ one (which ends the old one) so it is not misused.
   the owner's); `POST /card-help/{token}/photos/bulk` also works for photography platforms (multipart `photos[]`, JSON
   reply) while the link is live; "Send a new link" ends the old link and makes a new one for the same person and rooms for
   7 days. Tests: `PhotographerLinkTest` (3), `send-all-photos.test.tsx` (2).
+- After the live test (2 Jan 2027): captions named furniture ("sofa, armchairs"). The sorter's rules now say to describe the home, never the furniture, decor or belongings, as the listing draft does (Sprint 74.2).

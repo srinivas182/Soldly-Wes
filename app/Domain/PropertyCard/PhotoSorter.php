@@ -36,9 +36,10 @@ For each photo, choose the room it shows: one of the card's rooms by its id, or,
 the room kinds offered (for example "new:Laundry"). Several photos can show the same room. When two rooms of the same kind
 exist (two bedrooms), keep photos that look like the same room together and spread different-looking rooms across them.
 Also give a caption (at most 8 words, the room and what the photo shows, e.g. "Kitchen, island bench and cooktop") and a
-note (at most 25 words) of what is clearly visible about the property itself: finishes, fixtures, appliances, heating and
-cooling, window coverings, and condition only when it is plain. Never describe people, documents, screens, valuables or
-personal belongings. Say "label": true when the photo is mainly an appliance's rating or model label, and name the appliance.
+note (at most 25 words) of what is clearly visible about the property itself: layout, finishes, fixtures, built-in
+appliances, heating and cooling, window coverings, and condition only when it is plain. Describe the home, never the
+furniture, decor or belongings in it (sofas, chairs, tables, beds, cushions, artwork, rugs, pot plants): they are not part
+of the property. Never describe people, documents, screens or valuables. Say "label": true when the photo is mainly an appliance's rating or model label, and name the appliance.
 
 Reply with JSON only:
 {"photos": [{"photo": 1, "room": "<room id>" or "new:<kind>", "caption": "...", "note": "...", "label": false, "appliance": null}]}
