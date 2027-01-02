@@ -23,11 +23,40 @@ function props(over: Partial<Parameters<typeof AiDraft>[0]> = {}) {
         onListing: vi.fn(),
         onHeadline: vi.fn(),
         onSeeWords: vi.fn(),
+        onLooksGood: vi.fn(),
         ...over,
     };
 }
 
 describe('Draft my listing with AI (Sprint 74)', () => {
+    it('offers the draft in a bar the moment photos finish uploading', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() => new Promise(() => {})),
+        );
+        const p = props({ photos: 0 });
+        const { rerender } = render(<AiDraft {...p} />);
+        expect(screen.queryByRole('region', { name: 'Draft your listing' })).toBeNull();
+        rerender(<AiDraft {...p} photos={5} />);
+        const bar = screen.getByRole('region', { name: 'Draft your listing' });
+        expect(bar).toHaveTextContent('Your 5 photos are in. Want AI to write your listing from them?');
+        fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+        expect(screen.queryByRole('region', { name: 'Draft your listing' })).toBeNull();
+        rerender(<AiDraft {...p} photos={6} />);
+        fireEvent.click(screen.getByRole('button', { name: /Draft my listing now/ }));
+        expect(await screen.findByText('Looking at your 6 photos…')).toBeInTheDocument();
+        expect(screen.queryByRole('region', { name: 'Draft your listing' })).toBeNull();
+    });
+
+    it('shows the listing as buyers will see it, with Looks good', () => {
+        const p = props({ ai: drafted });
+        render(<AiDraft {...p} />);
+        fireEvent.click(screen.getByRole('button', { name: 'Show the preview' }));
+        expect(screen.getByTitle('Your listing as buyers will see it')).toHaveAttribute('src', '/seller/listings/abc/preview?frame=1');
+        fireEvent.click(screen.getByRole('button', { name: /Looks good/ }));
+        expect(p.onLooksGood).toHaveBeenCalled();
+    });
+
     it('needs a photo first, and offers writing it yourself', () => {
         const p = props({ photos: 0 });
         render(<AiDraft {...p} />);
@@ -49,7 +78,7 @@ describe('Draft my listing with AI (Sprint 74)', () => {
         expect(screen.getByText('Writing three headlines')).toBeInTheDocument();
         finish({ ok: true, json: async () => ({ listing: { id: 'abc' }, media: [{ id: 1 }], draft: {} }) });
 
-        expect(await screen.findByText('Your listing is drafted. Check it below.')).toBeInTheDocument();
+        expect(await screen.findByText('Your listing is drafted. Here it is as buyers will see it.')).toBeInTheDocument();
         expect(fetchMock.mock.calls[0]).toEqual(expect.arrayContaining(['/seller/listings/abc/ai/draft']));
         expect(p.onListing).toHaveBeenCalledWith({ id: 'abc' }, [{ id: 1 }]);
     });

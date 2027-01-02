@@ -239,6 +239,7 @@ class ListingAiTest extends TestCase
         $this->assertSame(['exterior', 'living'], $order->pluck('room')->all());
         $this->assertStringContainsString('DRAFT THE WHOLE LISTING FROM THE PHOTOS', end($this->ai->calls[0]['content'])['text']);
         $this->assertDatabaseHas('listing_ai_generations', ['listing_id' => $listing->id, 'kind' => 'draft_listing']);
+        $this->assertStringContainsString('never the furniture, decor', $this->ai->calls[0]['system']);
     }
 
     public function test_things_taken_from_the_photos_are_kept_or_removed_in_one_tap_and_changes_can_be_asked_for(): void
@@ -282,6 +283,18 @@ class ListingAiTest extends TestCase
         $this->actingAs($this->seller)->postJson($this->url('ai/draft/change'), ['instruction' => 'More about the kitchen'])->assertOk()
             ->assertJsonPath('listing.values.headline', 'Sunny deck living by the sea')
             ->assertJsonPath('listing.values.description', 'More about the kitchen.');
+    }
+
+    public function test_the_things_to_check_are_kept_to_five_counts_first(): void
+    {
+        $this->listing->forceFill(['car_spaces' => null])->save();
+        $this->addPhoto();
+        $this->ai->push(json_encode([
+            'headlines' => ['Bright home'], 'description' => 'A bright home.', 'car_spaces' => 1,
+            'to_confirm' => ['deck', 'stone benchtops', 'timber floors', 'ducted air', 'skylight', 'pool'],
+        ]));
+        $this->actingAs($this->seller)->postJson($this->url('ai/draft'), [])->assertOk()
+            ->assertJsonPath('draft.to_confirm', ['1 car space (counted from the photos)', 'deck', 'stone benchtops', 'timber floors', 'ducted air']);
     }
 
     public function test_draft_my_listing_needs_photos(): void
