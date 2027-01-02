@@ -62,3 +62,10 @@ Tests: `ListingAiTest` (five to check, furniture rule), `ai-draft.test.tsx` (the
 
 On a phone the card is narrower than any phone screen, so the buyer preview was squeezed and its top bar crowded. It is now
 drawn at phone width (390 px) and scaled to fit the card. Test: `ai-draft.test.tsx`.
+
+## 6. After QA (2 January 2027)
+
+QA found that opening a new listing on Photos felt like skipping ahead. Srini agreed (my advice): every listing opens on page 1
+(Property), and a new seller listing (no photos, headline or description) shows "Let AI write your listing" at the top of it,
+with "Add photos" (to the Photos step) and "Skip this, I'll fill it in myself" (remembered for that listing on that browser).
+The bar when photos are in, the draft, "Check this", the preview and "Looks good" are unchanged. Test: `studio.test.tsx`.
