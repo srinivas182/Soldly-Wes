@@ -15,6 +15,9 @@ export interface PrivateNumberData {
     minutes_used?: number | null;
     texts_used?: number | null;
     top_up?: { name: string; price_cents: number; minutes: number; texts: number; url: string } | null;
+    /** Sprint 73.2: the shared number's code, and whether buyer texts also go to the seller's phone. */
+    code?: string | null;
+    forward_texts?: boolean;
 }
 
 /** Sprint 71.11: offer more once 80% of either allowance is used. */
@@ -44,17 +47,38 @@ export function PrivateNumber({ listingId, data }: { listingId: string; data: Pr
                 <>
                     <p className="mt-3 text-lg font-semibold">{data.number}</p>
                     <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+                        {data.code && (
+                            <li>
+                                Buyers call this number and key in code {data.code}, or text it starting with {data.code}. A buyer who has called or
+                                texted before goes straight through.
+                            </li>
+                        )}
                         <li>
                             Calls come to your mobile from this number. You hear the address first; press 1 to take the call. If you don’t, our
                             assistant answers.
                         </li>
-                        {data.texts ? (
-                            <li>Texts come to your mobile with the address in front. Reply to the text to answer the buyer from this number.</li>
-                        ) : (
-                            <li>Buyers can call this number. Texts come through once your listing has a number of its own.</li>
-                        )}
-                        <li>Every call and text is also in your inbox.</li>
+                        <li>Buyer texts arrive in your inbox, and we tell you by email. Reply there and it goes to the buyer from this number.</li>
                     </ul>
+                    <label className="mt-3 flex items-start gap-3 text-sm">
+                        <input
+                            type="checkbox"
+                            className="accent-brand-green mt-0.5 size-4"
+                            checked={!!data.forward_texts}
+                            onChange={(e) =>
+                                router.post(
+                                    `/seller/listings/${listingId}/private-number/forward`,
+                                    { on: e.target.checked },
+                                    { preserveScroll: true },
+                                )
+                            }
+                        />
+                        <span>
+                            Also send buyer texts to my mobile
+                            <span className="text-brand-muted block text-xs">
+                                Each one uses a text from your monthly allowance. Reply to the text to answer.
+                            </span>
+                        </span>
+                    </label>
                     {data.minutes_used !== null && data.minutes_used !== undefined ? (
                         <p className="mt-2 text-sm">
                             This month: {data.minutes_used} of {data.minutes_limit} minutes, {data.texts_used ?? 0} of {data.texts_limit} texts.

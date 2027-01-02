@@ -259,7 +259,7 @@ export function ContactCard({
 }: {
     contact: ListingContact;
     /** Sprint 71.10: a private seller's private number (Wes's minutes, point 7). */
-    line?: { number: string; tel: string; code: string | null; texts?: boolean } | null;
+    line?: { number: string; tel: string; code: string | null; texts?: boolean; sms?: string } | null;
 }) {
     const [shown, setShown] = useState(false);
     const initials = contact.name
@@ -306,15 +306,15 @@ export function ContactCard({
                         </a>
                         {line.texts && (
                             <a
-                                href={`sms:${line.tel}`}
+                                href={`sms:${line.sms ?? line.tel}`}
                                 className="border-brand-line inline-flex min-h-11 items-center justify-center gap-2 rounded-full border font-semibold"
                             >
                                 <MessageSquare className="size-4" aria-hidden="true" /> Text {line.number}
                             </a>
                         )}
                         <p className="text-brand-muted text-xs">
-                            {line.code ? `Key in code ${line.code} when asked. ` : ''}Your call goes through to the owner, whose own number stays
-                            private. If they can’t answer, an assistant takes your question.
+                            {line.code ? `Key in code ${line.code} when asked, or start your text with ${line.code}. ` : ''}Your call goes through to
+                            the owner, whose own number stays private. If they can’t answer, an assistant takes your question.
                         </p>
                     </>
                 )}

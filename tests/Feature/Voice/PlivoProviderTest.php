@@ -137,7 +137,7 @@ class PlivoProviderTest extends TestCase
 
     public function test_texts_go_through_plivos_api_without_the_plus(): void
     {
-        $this->line($this->listing());
+        $this->line($this->listing(), ['forward_texts' => true]);
         $nonce = 'n9';
         $text = ['To' => '61481000222', 'From' => '61499000333', 'Text' => 'Is it still for sale?', 'MessageUUID' => 'm-1'];
         $this->post('/webhooks/plivo/messages', $text, ['X-Plivo-Signature-V2' => PlivoClient::signV2(url('/webhooks/plivo/messages'), $nonce, 'plivo-secret'), 'X-Plivo-Signature-V2-Nonce' => $nonce])->assertOk();
@@ -180,8 +180,8 @@ class PlivoProviderTest extends TestCase
 
     public function test_hq_costs_use_the_lines_own_provider(): void
     {
-        $plivo = $this->line($this->listing(), ['seconds_used' => 600, 'forwarded_seconds' => 600, 'texts_used' => 10]);
-        $twilio = $this->line($this->listing(['street_number' => '9']), ['provider' => 'twilio', 'number' => '+61481000999', 'seconds_used' => 600, 'forwarded_seconds' => 600, 'texts_used' => 10]);
+        $plivo = $this->line($this->listing(), ['seconds_used' => 600, 'forwarded_seconds' => 600, 'texts_used' => 20, 'texts_in' => 10, 'texts_out' => 10]);
+        $twilio = $this->line($this->listing(['street_number' => '9']), ['provider' => 'twilio', 'number' => '+61481000999', 'seconds_used' => 600, 'forwarded_seconds' => 600, 'texts_used' => 20, 'texts_in' => 10, 'texts_out' => 10]);
         // 10 min in, 10 min put through, 10 texts in and on.
         $this->assertSame(round(5.00 + 10 * 0.0075 + 10 * 0.073 + 10 * (0.0451 + 0.003), 2), PrivateLines::cost($plivo));
         $this->assertSame(round(8.25 + 10 * 0.01 + 10 * 0.075 + 10 * (0.0515 + 0.0075), 2), PrivateLines::cost($twilio));

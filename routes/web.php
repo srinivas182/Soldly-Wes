@@ -601,6 +601,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('listings/{listing}/media/links', [SellerStudioController::class, 'mediaLink'])->middleware('throttle:studio')->name('listings.media.link');
         Route::put('listings/{listing}/media/order', [SellerStudioController::class, 'mediaOrder'])->middleware('throttle:studio')->name('listings.media.order');
         Route::post('listings/{listing}/privacy-consent', [SellerHomeController::class, 'privacyConsent'])->where('listing', '[0-9a-z]{26}')->middleware('throttle:10,1')->name('listings.privacy-consent'); // Sprint 71.5
+        Route::post('listings/{listing}/private-number/forward', [SellerHomeController::class, 'forwardTexts'])->where('listing', '[0-9a-z]{26}')->middleware('throttle:20,1')->name('listings.private-number.forward'); // Sprint 73.2
         Route::post('listings/{listing}/private-number/try', [SellerHomeController::class, 'tryPrivateText'])->where('listing', '[0-9a-z]{26}')->middleware('throttle:10,1')->name('listings.private-number.try'); // Sprint 71.5, demo only
         Route::post('listings/{listing}/live-seen', [SellerHomeController::class, 'liveSeen'])->where('listing', '[0-9a-z]{26}')->middleware('throttle:30,1')->name('listings.live-seen'); // Sprint 71.4
         Route::put('listings/{listing}/extra-portals', [SellerStudioController::class, 'extraPortals'])->middleware('throttle:studio')->name('listings.extra-portals'); // Sprint 71.3

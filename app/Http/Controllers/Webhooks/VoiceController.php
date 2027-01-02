@@ -48,6 +48,12 @@ class VoiceController extends Controller
         }
         $call = $provider->call($request);
         if ($this->providers->sharing($call['to']) !== null) {
+            // Sprint 73.2: a buyer who called or texted a listing on this number before goes straight through.
+            $returning = $this->private->returning($call['to'], $call['from']);
+            if ($returning !== null) {
+                return $this->xml($this->answer($returning, $call));
+            }
+
             return $this->xml(Twiml::code('Thanks for calling '.Brand::name().'. Please key in the four-digit code shown on the listing.', Twiml::url('code')));
         }
         $line = $this->lines->findByNumber($call['to']);

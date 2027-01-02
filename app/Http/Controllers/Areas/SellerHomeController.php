@@ -62,6 +62,21 @@ class SellerHomeController extends Controller
         return back()->with('status', $line !== null ? 'Your private number is ready: '.$line->display().'.' : 'Thanks. Your private number is set up when your listing goes live.');
     }
 
+    /** Sprint 73.2: the seller chooses whether buyer texts also go to their mobile (they are always in the inbox). */
+    public function forwardTexts(Request $request, string $listing, PrivateLines $lines): RedirectResponse
+    {
+        $user = $this->authUser($request);
+        $model = Listing::acrossAgencies()->where('public_id', $listing)->where('seller_id', $user->id)->firstOrFail();
+        $on = $request->validate(['on' => ['required', 'boolean']])['on'];
+        try {
+            $lines->forwardTexts($model, (bool) $on, $user);
+        } catch (ValidationException $e) {
+            return back()->withErrors($e->errors());
+        }
+
+        return back()->with('status', $on ? 'Buyer texts now also come to your mobile.' : 'Buyer texts now come to your inbox only.');
+    }
+
     /** Demo only: a made-up buyer texts the private number (Sprint 71.5). */
     public function tryPrivateText(Request $request, string $listing, PrivateLines $lines, VoiceAgent $agent): RedirectResponse
     {
@@ -72,7 +87,7 @@ class SellerHomeController extends Controller
             return back()->withErrors($e->errors());
         }
 
-        return back()->with('status', 'A test buyer texted your private number. See it in your inbox, and the text to your mobile in Messages sent.');
+        return back()->with('status', 'A test buyer texted your private number. See it in your inbox'.($lines->forwarding($model) ? ', and the text to your mobile in Messages sent.' : '.'));
     }
 
     public function __invoke(Request $request, ActionDashboard $dashboard, ChecklistRegistry $checklists, ListingScore $scores, PublicListings $public, ListingStatusChanges $statuses, PortalStatus $portals): Response
