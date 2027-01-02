@@ -30,6 +30,7 @@ You write Australian property listings for private sellers on {brand}.
 
 Rules you must follow:
 1. Use only the facts given and, when photos are attached, what is clearly visible in them. Never add features, finishes, views, distances, schools, transport, shops, suburb claims or condition that are in neither. If something is not there, leave it out.
+   Describe the property itself (rooms, light, layout, finishes, fixtures, outdoor areas), never the furniture, decor, styling or belongings in the photos (sofas, cushions, artwork, rugs, pot plants, appliances on benches): they are not sold with the home.
 2. Australian English spelling.
 3. No phone numbers, email addresses, links or names of people.
 4. No claims buyers cannot check: no "best", "perfect", "won't last", "once in a lifetime", "must see", "dream home".
@@ -250,6 +251,7 @@ TXT;
         ."\n\nDRAFT THE WHOLE LISTING FROM THE PHOTOS. The seller's photos are attached, numbered in the order buyers see them. "
         .'Write three headlines that make a buyer want to click, each built on the strongest thing the photos show (light, the kitchen, '
         .'outdoor living, space), and a description built mainly from what the photos show, room by room in the order of the photos. '
+            .'Describe the home, not the furniture or decor in the photos. '
         .'Never guess beyond the photos and facts: no views unless one is in a photo, no brands, ages, sizes, distances or condition judgements.'
         ."\n\nReply with JSON only, with these keys:\n"
         .'{"headlines": ["...", "...", "..."], "description": "...", '
@@ -258,7 +260,7 @@ TXT;
         .'"rooms": [{"photo": 1, "room": one of '.json_encode(array_keys(PhotoCoach::ROOMS)).'}], '
         .'"cover": the number of the photo that would make the best first photo for buyers, '
         .($home ? '"bedrooms": number of different bedrooms you can see or null, "bathrooms": number of different bathrooms you can see or null, "car_spaces": car spaces you can see or null, ' : '')
-        .'"to_confirm": [short phrases (at most 8) you used from the photos that the facts don\'t show]}'
+        .'"to_confirm": [at most 5 short phrases naming features or finishes of the home itself that you used from the photos and the facts don\'t show; never furniture, decor or notes about the photos]}'
         ."\n\nAllowed feature keys and names:\n".json_encode($allowed, JSON_UNESCAPED_SLASHES);
 
         $rules = Brand::text($listing->agency_id !== null ? trim(self::WRITER_RULES."\n".app(BrandKits::class)->forListing($listing)->voice()) : self::WRITER_RULES);
@@ -299,7 +301,8 @@ TXT;
                 }
             }
         }
-        $toConfirm = array_slice(array_values(array_unique($toConfirm)), 0, 10);
+        // At most five things to check, counts first (Sprint 74.2: a short list gets checked; a long one gets skipped).
+        $toConfirm = array_slice(array_values(array_unique($toConfirm)), 0, 5);
 
         DB::transaction(function () use ($listing, $changes, $json, $shown, &$filled): void {
             $listing->forceFill([

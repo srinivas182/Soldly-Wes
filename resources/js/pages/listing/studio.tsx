@@ -652,6 +652,10 @@ export default function Studio({
                                 const i = steps.findIndex((s) => s.key === 'words');
                                 if (i >= 0) go(i);
                             }}
+                            onLooksGood={() => {
+                                const i = steps.findIndex((s) => s.key === 'review');
+                                if (i >= 0) go(i);
+                            }}
                         />
                     )}
 

@@ -41,3 +41,19 @@ Routes: `POST {area}/listings/{id}/ai/draft`, `ai/draft/check`, `ai/draft/change
   names rooms, moves the cover; needs photos; keep and remove in one tap; asking for a change.
 - `resources/js/components/soldly/ai-draft.test.tsx`: needs a photo, progress while working, pick a headline,
   remove, ask for a change, errors shown.
+
+## 4. 74.2: from the live test and Srini's review (2 January)
+
+Srini rated 74.1 and asked for it to be "wow: no leader has this". From the live run:
+
+1. **The home, not the furniture.** The live draft described a sofa, cushions and artwork. The writing rules now say to
+   describe the property itself (rooms, light, layout, finishes, fixtures, outdoor areas) and never furniture, decor or
+   belongings, for every AI draft (the AI writer too).
+2. **At most five things to check**, counts first, about the home itself, never notes about the photos (the live list had 8).
+3. **Offered the moment the photos are in.** A bar at the bottom of the screen: "Your 5 photos are in. Want AI to write your
+   listing from them?" with "Draft my listing now" and "Not now". It scrolls to the card as it starts.
+4. **As buyers will see it, then "Looks good".** Straight after a draft the real buyer page (the preview) shows inside the
+   card, refreshed after each change, with "Looks good", which goes on to the review. It can be hidden.
+5. The progress list reads down each column.
+
+Tests: `ListingAiTest` (five to check, furniture rule), `ai-draft.test.tsx` (the bar, the preview and Looks good).
