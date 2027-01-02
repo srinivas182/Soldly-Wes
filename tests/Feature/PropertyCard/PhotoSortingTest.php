@@ -62,6 +62,8 @@ class PhotoSortingTest extends TestCase
             ->assertOk()->assertJson(['added' => 3, 'ai' => true]);
         $this->assertStringContainsString("The card's rooms", end($this->ai->calls[0]['content'])['text']);
         $this->assertSame('image', $this->ai->calls[0]['content'][1]['type']);
+        $this->assertStringContainsString('never the
+furniture, decor or belongings', $this->ai->calls[0]['system']); // the home, not the sofa (2 Jan 2027)
 
         $files = PropertyCardFile::query()->where('kind', PropertyCardFile::UNSORTED)->orderBy('created_at')->orderBy('id')->get();
         $this->assertCount(3, $files);
