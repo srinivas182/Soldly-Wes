@@ -18,6 +18,7 @@ use App\Domain\PropertyCard\Models\PropertyCard;
 use App\Domain\PropertyCard\Models\PropertyCardFile;
 use App\Domain\PropertyCard\Models\PropertyCardLink;
 use App\Domain\PropertyCard\Models\PropertyCardRoom;
+use App\Domain\PropertyCard\PhotoSorter;
 use App\Domain\PropertyCard\PropertyCards;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -48,6 +49,7 @@ class PropertyCardController extends Controller
     {
         $id = '[0-9a-z]{26}';
         Route::get('property-card/{card}', [self::class, 'show'])->where('card', $id)->name('property-card.show');
+        CardPhotosController::routes(); // Sprint 76.1: add all your photos, AI sorts them
         Route::patch('property-card/{card}', [self::class, 'update'])->where('card', $id)->middleware('throttle:120,1')->name('property-card.update');
         Route::delete('property-card/{card}', [self::class, 'destroy'])->where('card', $id)->name('property-card.destroy');
         Route::post('property-card/{card}/front', [self::class, 'front'])->where('card', $id)->middleware('throttle:30,1')->name('property-card.front');
@@ -187,6 +189,9 @@ class PropertyCardController extends Controller
             'cardPhotos' => PropertyCardFile::query()->where('property_card_id', $card->id)->whereIn('kind', ['front', 'photo'])->whereNull('added_by_link_id')->orderBy('created_at')->limit(60)->get()
                 ->map(fn (PropertyCardFile $f) => ['id' => $f->id, 'thumb' => $this->fileUrl($card, $f->id, 'thumb')])->values(),
             'helperDays' => PropertyCardLink::DAYS,
+            // Sprint 76.1: photos waiting to be put in rooms, with the AI's suggestions
+            'waiting' => $held ? [] : CardPhotosController::waiting($card->id),
+            'sorter' => app(PhotoSorter::class)->available(),
             'home' => ['features' => CardChoices::features($card->category), 'featureGroups' => (array) config('listing.feature_groups') + ['commercial' => 'Commercial'],
                 'hotWater' => CardChoices::HOT_WATER, 'power' => CardChoices::HOME_POWER, 'plans' => CardChoices::PLANS],
             'types' => ['residential' => CardChoices::HOME_TYPES, 'commercial' => CardChoices::COMMERCIAL_TYPES],
