@@ -97,12 +97,21 @@ export function CoachTip({ area, tourPending = false }: { area: CoachArea; tourP
                     <DialogTitle>Your tip for today</DialogTitle>
                     <DialogDescription className="text-foreground text-base">{tip.text}</DialogDescription>
                 </DialogHeader>
-                <DialogFooter className="gap-2 sm:justify-between">
-                    <div className="flex gap-3 text-sm">
-                        <button type="button" className="text-muted-foreground underline" onClick={() => close('card')}>
+                {/* Jan 2 observation: the two links and the button sit on one line, centred on each other. */}
+                <DialogFooter className="gap-3 sm:items-center sm:justify-between">
+                    <div className="flex items-center justify-center gap-4 text-sm leading-5 sm:justify-start">
+                        <button
+                            type="button"
+                            className="text-muted-foreground inline-flex min-h-11 items-center underline"
+                            onClick={() => close('card')}
+                        >
                             Show as a card instead
                         </button>
-                        <Link href={`/${area}/coach`} className="text-muted-foreground underline" onClick={() => close()}>
+                        <Link
+                            href={`/${area}/coach`}
+                            className="text-muted-foreground inline-flex min-h-11 items-center underline"
+                            onClick={() => close()}
+                        >
                             Settings
                         </Link>
                     </div>
