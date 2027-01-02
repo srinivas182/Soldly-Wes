@@ -14,6 +14,7 @@ use App\Domain\Seller\HqPrivateListings;
 use App\Domain\Seller\HqPrivateSelling;
 use App\Domain\Seller\HqSellers;
 use App\Domain\Seller\Portals\PortalPrice;
+use App\Domain\Seller\Portals\PortalPriceCheck;
 use App\Domain\Seller\PrivateSelling;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Syndication\Models\Portal;
@@ -22,6 +23,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rule;
@@ -47,6 +49,7 @@ class PrivateSellingController extends Controller
         Route::get('private-selling/numbers', [self::class, 'numbers'])->name('private-selling.numbers'); // Sprint 71.5
         // Sprint 71.3: what an extra portal costs a private seller; money, so super admins change it.
         Route::put('private-selling/portal-prices', [self::class, 'portalPrices'])->middleware('platform:super_admin')->name('private-selling.portal-prices');
+        PortalPricesController::routes(); // Sprint 75.3: spreadsheet upload and the AI price check
         // Sprint 70.8: every private listing with its buyer leads, and HQ's copy of each lead.
         Route::get('private-selling/live', [self::class, 'live'])->name('private-selling.live');
         Route::put('private-selling/lead-copies', [self::class, 'leadCopies'])->middleware('platform:super_admin')->name('private-selling.lead-copies');
@@ -197,7 +200,14 @@ class PrivateSellingController extends Controller
             // Sprint 71.3: HQ's price table for extra portals.
             'prices' => PortalPrice::query()->orderBy('portal_key')->orderBy('postcode_from')->orderBy('price_from')->get()
                 ->map(fn (PortalPrice $p) => $p->only(['id', 'portal_key', 'postcode_from', 'postcode_to', 'price_from', 'price_to', 'package_slug', 'amount_cents', 'note']))->values(),
-            'priceable' => Portal::query()->whereIn('key', $optional)->orderBy('sort_order')->get(['key', 'name'])->map(fn (Portal $p) => ['key' => $p->key, 'name' => $p->name])->values(),
+            'priceable' => Portal::query()->whereIn('key', $optional)->orderBy('sort_order')->get()->map(fn (Portal $p) => [
+                'key' => $p->key, 'name' => $p->name,
+                // Sprint 75.3: the public price page the AI check reads, and when this portal's prices were last checked.
+                'price_page_url' => $p->getAttribute('price_page_url'),
+                'checked' => ($at = PortalPrice::query()->where('portal_key', $p->key)->max('checked_at') ?? $p->getAttribute('prices_checked_at')) === null ? null
+                    : Carbon::parse($at)->setTimezone('Australia/Sydney')->format('j M Y'),
+            ])->values(),
+            'suggestions' => app(PortalPriceCheck::class)->pending(), // Sprint 75.3
             'packages' => SellerPackage::query()->whereHas('storefront', fn ($q) => $q->where('is_house', true))->where('is_addon', false)->orderBy('sort_order')->get(['slug', 'name'])
                 ->map(fn (SellerPackage $p) => ['slug' => $p->slug, 'name' => $p->name])->values(),
             'gst_percent' => Gst::percent(),
@@ -225,7 +235,7 @@ class PrivateSellingController extends Controller
         DB::transaction(function () use ($data): void {
             PortalPrice::query()->delete();
             foreach ($data['rows'] as $row) {
-                PortalPrice::query()->create($row);
+                PortalPrice::query()->create($row)->forceFill(['checked_at' => now()])->save(); // a saved rate card counts as checked (Sprint 75.3)
             }
         });
         app(AuditLogger::class)->log('private_selling.portal_prices', null, [], ['rows' => count($data['rows'])], $request->user());

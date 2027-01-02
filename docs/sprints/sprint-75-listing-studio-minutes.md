@@ -33,3 +33,9 @@ cards (Srini agreed with the recommendation).
   up to three bigger packages with what each adds and the difference to pay; `package-panel.tsx` shows "Your package" under
   each listing on My sale, and each choice opens the package page with it picked (`?package=slug`), where the seller pays.
   Tests: `SellerCheckoutTest` (My sale panel), `package-panel.test.tsx`.
+- 75.3: `PortalPriceSheet` (download the prices as CSV; read an uploaded CSV or Excel file into rows with errors line by
+  line; reading saves nothing), `PortalPriceCheck` (reads each portal's public price page, asks the AI, keeps a suggestion
+  only when its quote is really on the page, converts prices that include GST; HQ accepts or ignores; `checked_at` on each
+  price), `PortalPricesRemind` (1st of the month, 8:10 Sydney, to super admins), `PortalPricesController` (super admins
+  change; anyone at HQ downloads), the demo may read the price pages (GET only). Screen: `portal-price-tools.tsx` on HQ >
+  Private selling > Portal publishing. Tests: `PortalPriceUploadTest`, `portal-price-tools.test.tsx`.

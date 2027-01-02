@@ -1,3 +1,4 @@
+import { PortalPriceTools, type PortalPriceSuggestion, type PriceablePortal } from '@/components/soldly/portal-price-tools';
 import { Link, usePage } from '@inertiajs/react';
 import { CheckCircle2 } from 'lucide-react';
 
@@ -26,10 +27,12 @@ export default function PrivatePortalFailures({
     priceable = [],
     packages = [],
     gst_percent = 10,
+    suggestions = [],
 }: {
     failures: Paged<PortalFailure>;
     prices?: PortalPriceRow[];
-    priceable?: { key: string; name: string }[];
+    priceable?: PriceablePortal[];
+    suggestions?: PortalPriceSuggestion[];
     packages?: { slug: string; name: string }[];
     gst_percent?: number;
 }) {
@@ -43,7 +46,20 @@ export default function PrivatePortalFailures({
             <PrivateSellingTabs current="Portal publishing" />
             {priceable.length > 0 && (
                 <div className="mb-6">
-                    <PortalPriceTable prices={prices} priceable={priceable} packages={packages} gstPercent={gst_percent} canEdit={superAdmin} />
+                    {/* Sprint 75.3: spreadsheet upload and the AI check (super admins); the table remounts with saved prices. */}
+                    {superAdmin && (
+                        <div className="mb-6">
+                            <PortalPriceTools prices={prices} priceable={priceable} suggestions={suggestions} />
+                        </div>
+                    )}
+                    <PortalPriceTable
+                        key={JSON.stringify(prices)}
+                        prices={prices}
+                        priceable={priceable}
+                        packages={packages}
+                        gstPercent={gst_percent}
+                        canEdit={superAdmin}
+                    />
                 </div>
             )}
 
