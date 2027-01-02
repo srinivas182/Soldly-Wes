@@ -26,8 +26,8 @@ class PackageTemplates
         // Landlord packages (Sprint 30.8) are Soldly's own; agencies list rentals from Listing Studio.
         SellerPackage::query()->whereNull('storefront_id')->active()->where('audience', 'sale')->ordered()->get()
             // The contract bundle is SoldSolo's own partner service (Sprint 17.1), not a template for agencies.
-            // Nor is more calls and texts (Sprint 71.11): private numbers are for HQ's own private sellers.
-            ->reject(fn (SellerPackage $template) => in_array($template->slug, $existing, true) || in_array($template->slug, [ContractBundles::SLUG, PrivateLines::TOP_UP], true))
+            // Nor are more calls and texts (Sprint 71.11) or an own number (Sprint 73.3): private numbers are HQ's own.
+            ->reject(fn (SellerPackage $template) => in_array($template->slug, $existing, true) || in_array($template->slug, [ContractBundles::SLUG, PrivateLines::TOP_UP, PrivateLines::OWN_NUMBER], true))
             ->each(function (SellerPackage $template) use ($storefront, &$added): void {
                 $copy = $template->replicate(['storefront_id']);
                 $copy->storefront_id = $storefront->id;

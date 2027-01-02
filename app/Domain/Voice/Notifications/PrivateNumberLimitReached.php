@@ -29,7 +29,7 @@ class PrivateNumberLimitReached extends Notification
         $first = trim(strtok((string) ($notifiable->name ?? ''), ' ') ?: '');
         $effect = $this->what === 'minutes'
             ? 'Buyers who call now reach our assistant, who answers their questions and passes their number to you.'
-            : 'Buyers\' texts now stay in your '.Brand::name().' inbox instead of coming to your mobile.';
+            : 'Buyers\' texts still arrive in your '.Brand::name().' inbox, but no more texts go out from your private number this month.';
         $mail = (new MailMessage)
             ->subject("Your private number for {$address} has used this month's {$this->what}")
             ->greeting($first !== '' ? "Hi {$first}," : 'Hello,')
@@ -37,7 +37,7 @@ class PrivateNumberLimitReached extends Notification
             ->line('Everything resets at the start of next month.');
         if ($this->addon !== null) {
             $price = '$'.number_format($this->addon->price_cents / 100, 2);
-            $mail->line("To keep calls and texts coming to your mobile now, add {$this->addon->line_minutes_month} more minutes and {$this->addon->line_texts_month} more texts for {$price}.")
+            $mail->line("To keep calls coming to your mobile and replies going out, add {$this->addon->line_minutes_month} more minutes and {$this->addon->line_texts_month} more texts for {$price}.")
                 ->action('Add more calls and texts', url("/seller/listings/{$this->listing->public_id}/package?addon=number-top-up"));
         }
 

@@ -6,6 +6,9 @@ namespace Tests\Feature\Voice;
 
 use App\Domain\Ai\AiClient;
 use App\Domain\Ai\FakeAiClient;
+use App\Domain\Billing\Enums\OrderKind;
+use App\Domain\Billing\Enums\OrderStatus;
+use App\Domain\Billing\Models\Order;
 use App\Domain\Inbox\Models\Message;
 use App\Domain\Listing\Enums\ListingStatus;
 use App\Domain\Listing\Models\Listing;
@@ -23,6 +26,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -156,6 +160,7 @@ class PlivoProviderTest extends TestCase
             '*' => Http::response([], 204),
         ]);
         $listing = $this->listing();
+        $this->ownNumberPaid($listing); // Sprint 73.3: a number of its own is an add-on
         $line = app(PrivateLines::class)->setUp($listing);
         $this->assertNotNull($line);
         $this->assertSame(['plivo', 'dedicated', '+61481555666', '61481555666'], [$line->provider, $line->kind, $line->number, $line->twilio_sid]);
@@ -171,11 +176,19 @@ class PlivoProviderTest extends TestCase
         Http::assertSent(fn (HttpRequest $r) => $r->method() === 'DELETE' && str_contains($r->url(), 'api.twilio.test') && str_contains($r->url(), 'PN9'));
         $this->assertSame(['released', 'released'], [$line->refresh()->status, $old->refresh()->status]);
 
-        // Without a Plivo application, it falls back to Plivo's shared number with a code.
-        config(['messaging.plivo.app_id' => null]);
+        // Without the add-on, Plivo's shared number with a code.
         $shared = app(PrivateLines::class)->setUp($this->listing(['street_number' => '11']));
         $this->assertSame(['plivo', 'shared', '+61480111222'], [$shared?->provider, $shared?->kind, $shared?->number]);
         $this->assertMatchesRegularExpression('/^\d{4}$/', (string) $shared?->code);
+    }
+
+    private function ownNumberPaid(Listing $listing): void
+    {
+        $addon = SellerPackage::query()->whereNull('storefront_id')->where('slug', PrivateLines::OWN_NUMBER)->firstOrFail();
+        $order = Order::query()->create(['public_id' => strtolower((string) Str::ulid()), 'kind' => OrderKind::SellerPackage,
+            'status' => OrderStatus::Paid, 'listing_id' => $listing->id, 'user_id' => $this->seller->id, 'buyer_name' => 'Kate', 'buyer_email' => 'kate@example.com',
+            'subtotal_cents' => $addon->price_cents, 'discount_cents' => 0, 'total_cents' => $addon->price_cents, 'gst_cents' => 0]);
+        $order->items()->create(['seller_package_id' => $addon->id, 'description' => $addon->name, 'quantity' => 1, 'unit_price_cents' => $addon->price_cents, 'total_cents' => $addon->price_cents, 'is_addon' => true]);
     }
 
     public function test_hq_costs_use_the_lines_own_provider(): void

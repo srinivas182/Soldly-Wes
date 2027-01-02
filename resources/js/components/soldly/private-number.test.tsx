@@ -58,6 +58,26 @@ describe('PrivateNumber (Sprint 71.5)', () => {
         expect(routerPost).toHaveBeenCalledWith('/seller/listings/l1/private-number/try', {}, { preserveScroll: true });
     });
 
+    it('offers a number without a code as an add-on (Sprint 73.3)', () => {
+        render(
+            <PrivateNumber
+                listingId="l1"
+                data={{
+                    ...base,
+                    consented: true,
+                    number: '0480 111 222, code 1234',
+                    code: '1234',
+                    texts: true,
+                    own_number: { name: 'Your own phone number', price_cents: 2900, url: '/seller/listings/l1/package?addon=own-number' },
+                }}
+            />,
+        );
+        expect(screen.getByRole('link', { name: 'Your own phone number for $29.00' })).toHaveAttribute(
+            'href',
+            '/seller/listings/l1/package?addon=own-number',
+        );
+    });
+
     it('explains the code on the shared number, for calls and texts (Sprint 73.2)', () => {
         render(<PrivateNumber listingId="l1" data={{ ...base, consented: true, number: '0480 111 222, code 1234', code: '1234', texts: true }} />);
         expect(

@@ -18,6 +18,8 @@ export interface PrivateNumberData {
     /** Sprint 73.2: the shared number's code, and whether buyer texts also go to the seller's phone. */
     code?: string | null;
     forward_texts?: boolean;
+    /** Sprint 73.3: a number without a code, as an add-on. */
+    own_number?: { name: string; price_cents: number; url: string } | null;
 }
 
 /** Sprint 71.11: offer more once 80% of either allowance is used. */
@@ -59,6 +61,14 @@ export function PrivateNumber({ listingId, data }: { listingId: string; data: Pr
                         </li>
                         <li>Buyer texts arrive in your inbox, and we tell you by email. Reply there and it goes to the buyer from this number.</li>
                     </ul>
+                    {data.own_number && (
+                        <p className="bg-brand-mint mt-3 rounded-lg p-3 text-sm">
+                            Want buyers to reach you without a code?{' '}
+                            <Link href={data.own_number.url} className="text-brand-green font-semibold underline">
+                                {data.own_number.name} for ${(data.own_number.price_cents / 100).toFixed(2)}
+                            </Link>
+                        </p>
+                    )}
                     <label className="mt-3 flex items-start gap-3 text-sm">
                         <input
                             type="checkbox"

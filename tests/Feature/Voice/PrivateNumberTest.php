@@ -214,7 +214,9 @@ class PrivateNumberTest extends TestCase
         $listing = $this->listing(['privacy_consent_at' => now()]);
         $line = app(PrivateLines::class)->setUp($listing);
         $this->assertNotNull($line);
-        $this->assertContains($line->number, PrivateLines::FICTION);
+        // Sprint 73.3: the shared number with a code, unless the seller bought a number of their own.
+        $this->assertSame(['shared', '+61291234567'], [$line->kind, $line->number]);
+        $this->assertMatchesRegularExpression('/^\d{4}$/', (string) $line->code);
 
         // Sprint 73.2: the inbox only, until the seller chooses texts on their mobile too.
         $this->actingAs($this->seller)->post("/seller/listings/{$listing->public_id}/private-number/try")->assertSessionHas('status', 'A test buyer texted your private number. See it in your inbox.');

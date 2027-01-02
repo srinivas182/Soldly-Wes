@@ -81,3 +81,12 @@ only if they tick "Also send buyer texts to my mobile" (`forward_texts`, off by 
 listing's number at its provider. Texts in and out are counted apart for HQ's cost. The listing page's "Text" button
 fills in the code. A seller over their monthly texts is told whether or not texts go to their mobile. Website line
 (sprint 71) updated. Tests: SharedNumberTest (6); PrivateNumberTest and PlivoProviderTest updated.
+
+**73.3.** Every private listing gets its provider's shared number with a code; nothing is bought. Add-on "Your own
+phone number" (`own-number`, HQ's, A$29 until sold as a starting price; HQ changes it in Plans and pricing): bought
+before going live, the listing starts with its own number; bought later, the line moves to a new number of its own
+(the seller is emailed the number; buyers who used the shared number with the code still reach it). The seller's
+panel and checkout offer it only while the listing has no number of its own; checkout refuses it after. The demo's
+shared number is one of ACMA's fictional mobile numbers. Not a template for agencies' storefronts. Website line
+(sprint 71) says "Add a number of your own". Tests: OwnNumberTest (4); PrivateNumberTest, PlivoProviderTest,
+SellerCheckoutTest updated; private-number.test.tsx.
