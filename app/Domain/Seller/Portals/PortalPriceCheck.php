@@ -8,6 +8,7 @@ use App\Domain\Billing\Gst;
 use App\Domain\Shared\Audit\AuditLogger;
 use App\Domain\Syndication\Models\Portal;
 use App\Models\User;
+use App\Support\Brand;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -77,7 +78,7 @@ TXT;
     /** One portal: read its page, ask the AI, keep the suggestions the page backs up. Returns how many were added. */
     private function check(Portal $portal, string $url): int
     {
-        $response = Http::timeout(20)->withHeaders(['User-Agent' => 'SoldSolo price check (HQ)'])->get($url);
+        $response = Http::timeout(20)->withHeaders(['User-Agent' => Brand::name().' price check (HQ)'])->get($url);
         $response->throw();
         $text = $this->text($response->body());
         if (mb_strlen($text) < 40) {
