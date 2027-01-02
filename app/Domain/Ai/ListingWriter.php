@@ -29,7 +29,7 @@ class ListingWriter
 You write Australian property listings for private sellers on {brand}.
 
 Rules you must follow:
-1. Use only the facts given. Never add features, finishes, views, distances, schools, transport, shops, suburb claims or condition that are not in the facts. If something is not in the facts, leave it out.
+1. Use only the facts given and, when photos are attached, what is clearly visible in them. Never add features, finishes, views, distances, schools, transport, shops, suburb claims or condition that are in neither. If something is not there, leave it out.
 2. Australian English spelling.
 3. No phone numbers, email addresses, links or names of people.
 4. No claims buyers cannot check: no "best", "perfect", "won't last", "once in a lifetime", "must see", "dream home".
@@ -187,15 +187,18 @@ TXT;
         // the seller has shown, not only what they typed. Anything taken from them comes back in "to_confirm".
         [$seen, $shown] = $this->photosAndDocuments($listing);
         if ($seen !== []) {
-            $ask .= "\n\nPHOTOS AND DOCUMENTS: the seller's photos (each named with its room) and documents are attached. You may use "
-                .'what is clearly visible in a photo or plainly stated in a document. Never guess beyond that: no views unless one is in a photo, '
+            // Jan 2 observation (Wes): the headline and description should come from the photos, not only the typed facts.
+            $ask .= "\n\nPHOTOS AND DOCUMENTS: the seller's photos (each named with its room) and documents are attached. Build the headline "
+                .'and the room-by-room part of the description mainly from what the photos show: the rooms, light, finishes and outdoor areas '
+                .'you can clearly see, in the order buyers see the photos. Use what is plainly stated in a document. Never guess beyond that: no views unless one is in a photo, '
                 .'no brands, ages, sizes or condition judgements. Also return "to_confirm": a list of short phrases (at most 8) you used from '
                 .'the photos or documents that the facts don\'t show, so the seller can check them. Use [] if none.';
         }
 
         // An agency's brand voice (Sprint 12.1) is added to the writing rules.
         $rules = Brand::text($listing->agency_id !== null ? trim(self::WRITER_RULES."\n".app(BrandKits::class)->forListing($listing)->voice()) : self::WRITER_RULES);
-        $result = $this->run(fn () => $this->ai->complete((string) config('ai.models.writer'), $rules, [...$seen, ['type' => 'text', 'text' => $ask]], 1500));
+        // Jan 2 observation: with photos and a long draft, 1,500 tokens could cut the JSON short; one more try if unreadable.
+        $result = $this->run(fn () => $this->ai->complete((string) config('ai.models.writer'), $rules, [...$seen, ['type' => 'text', 'text' => $ask]], 3000), retries: 1);
         $json = $result->json();
 
         $headlines = array_values(array_filter(array_map(
@@ -296,7 +299,7 @@ TXT;
      *
      * @throws ValidationException
      */
-    private function run(callable $call): AiResult
+    private function run(callable $call, int $retries = 0): AiResult
     {
         try {
             $result = $call();
@@ -304,6 +307,9 @@ TXT;
 
             return $result;
         } catch (AiException $e) {
+            if ($retries > 0) {
+                return $this->run($call, $retries - 1);
+            }
             throw ValidationException::withMessages(['ai' => $e->getMessage()]);
         }
     }

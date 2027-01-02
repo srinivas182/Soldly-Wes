@@ -218,7 +218,7 @@ class ListingAiTest extends TestCase
     public function test_fair_use_limit_unreadable_replies_and_ai_switched_off(): void
     {
         config(['ai.per_listing_limit' => 1]);
-        $this->ai->push('not json');
+        $this->ai->push('not json')->push('still not json'); // Jan 2: one more try before giving up
         $this->actingAs($this->seller)->postJson($this->url('ai/write'), ['tone' => 'warm'])->assertStatus(422)
             ->assertJsonPath('errors.ai.0', 'The AI reply could not be read. Please try again.');
 
@@ -232,6 +232,17 @@ class ListingAiTest extends TestCase
         $other = Listing::factory()->create(['agency_id' => null, 'seller_id' => $this->seller->id]);
         $this->actingAs($this->seller)->get("/seller/listings/{$other->public_id}/edit")->assertInertia(fn (AssertableInertia $page) => $page->where('listing.ai.available', false));
         $this->actingAs($this->seller)->postJson("/seller/listings/{$other->public_id}/ai/write", ['tone' => 'warm'])->assertStatus(422);
+    }
+
+    /** Jan 2 observation: "The AI reply could not be read" when the description had real line breaks, or the first reply was cut short. */
+    public function test_a_description_with_real_line_breaks_is_read_and_a_cut_reply_is_tried_again(): void
+    {
+        $this->ai->push("{\"headlines\": [\"Light and space in Manly\"], \"description\": \"A bright home.\n\nThree bedrooms with built-in robes.\tA deck.\"}");
+        $this->actingAs($this->seller)->postJson($this->url('ai/write'), ['tone' => 'warm'])->assertOk()
+            ->assertJsonPath('draft.description', "A bright home.\n\nThree bedrooms with built-in robes.\tA deck.");
+
+        $this->ai->push('{"headlines": ["Light and space in Manly"], "description": "A bright home with')->push('{"headlines":["Second try"],"description":"It worked."}');
+        $this->actingAs($this->seller)->postJson($this->url('ai/write'), ['tone' => 'warm'])->assertOk()->assertJsonPath('draft.headlines', ['Second try']);
     }
 
     public function test_wording_issues_join_the_approval_pre_checks(): void
