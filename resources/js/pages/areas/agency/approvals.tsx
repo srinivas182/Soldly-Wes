@@ -412,24 +412,30 @@ function Review({
                                 The portals that suit this listing are ticked. It goes to them as soon as you approve.
                             </p>
                             <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
-                                {portals.map((p) => (
-                                    <label key={p.key} className="flex items-center gap-2 text-sm">
-                                        <input
-                                            type="checkbox"
-                                            className="size-4"
-                                            checked={approve.data.portals.includes(p.key)}
-                                            onChange={(e) =>
-                                                approve.setData(
-                                                    'portals',
-                                                    e.target.checked
-                                                        ? [...approve.data.portals, p.key]
-                                                        : approve.data.portals.filter((k) => k !== p.key),
-                                                )
-                                            }
-                                        />
-                                        {p.name}
-                                    </label>
-                                ))}
+                                {portals.map((p) => {
+                                    // QA, 2 Jan 2027: the extra portals the seller chose show ticked here too; they go once the seller pays.
+                                    const extra = (l.private_portals?.extras ?? []).some((x) => x.key === p.key);
+                                    return (
+                                        <label key={p.key} className="flex items-center gap-2 text-sm">
+                                            <input
+                                                type="checkbox"
+                                                className="size-4"
+                                                checked={extra || approve.data.portals.includes(p.key)}
+                                                disabled={extra}
+                                                onChange={(e) =>
+                                                    approve.setData(
+                                                        'portals',
+                                                        e.target.checked
+                                                            ? [...approve.data.portals, p.key]
+                                                            : approve.data.portals.filter((k) => k !== p.key),
+                                                    )
+                                                }
+                                            />
+                                            {p.name}
+                                            {extra && <span className="text-brand-muted text-xs">(seller's choice, after they pay)</span>}
+                                        </label>
+                                    );
+                                })}
                             </div>
                         </fieldset>
                     )}

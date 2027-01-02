@@ -126,7 +126,8 @@ export default function OrderResult({ order, invoice }: OrderProps) {
                     The agency waived this success fee. There is nothing to pay.
                 </p>
             )}
-            {!order.settled && !waitingForPartner && !feeDue && !feeWaived && order.pay_later?.status !== 'declined' && (
+            {/* QA, 2 Jan 2027: extra portals waiting for the seller to pay are not waiting for Stripe */}
+            {!order.settled && !waitingForPartner && !feeDue && !feeWaived && !portalsDue && order.pay_later?.status !== 'declined' && (
                 <p role="status" className="mb-5 flex items-center gap-2">
                     <LoaderCircle className="size-5 animate-spin" aria-hidden="true" /> Waiting for Stripe to confirm. This usually takes a few
                     seconds.
@@ -137,7 +138,9 @@ export default function OrderResult({ order, invoice }: OrderProps) {
                     <ul className="space-y-1">
                         {order.items.map((i) => (
                             <li key={i.description} className="flex justify-between gap-4">
-                                <span>{i.description}</span>
+                                <span>
+                                    <OrderLine text={i.description} />
+                                </span>
                                 <span>{formatCentsExact(i.total_cents)}</span>
                             </li>
                         ))}
@@ -218,5 +221,18 @@ export default function OrderResult({ order, invoice }: OrderProps) {
                 </SectionCard>
             </div>
         </BackOfficeShell>
+    );
+}
+
+/** QA, 2 Jan 2027: "Listing on Allhomes (address)" with the portal's name in bold, so each line reads at a glance. */
+export function OrderLine({ text }: { text: string }) {
+    const m = text.match(/^Listing on (.+?) (\(.*\))$/);
+    if (!m) {
+        return <>{text}</>;
+    }
+    return (
+        <>
+            Listing on <strong>{m[1]}</strong> <span className="text-brand-muted">{m[2]}</span>
+        </>
     );
 }

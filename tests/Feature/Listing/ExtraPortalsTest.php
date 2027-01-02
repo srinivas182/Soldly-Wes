@@ -130,6 +130,11 @@ class ExtraPortalsTest extends BillingTestCase
         $this->assertSame(49500, $order->total_cents); // $300 + $150, plus 10% GST
         $this->assertSame($order->id, $review->refresh()->extra_portals_order_id);
         Notification::assertSentTo($this->seller, ExtraPortalsToPay::class);
+        // QA, 2 Jan 2027: the payment shows on My sale too, with the portals by name.
+        $this->actingAs($this->seller)->get('/seller')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('listings.0.portals_due.order', $order->public_id)
+            ->where('listings.0.portals_due.total_cents', 49500)
+            ->where('listings.0.portals_due.portals', ['Domain', 'Homely']));
 
         // The seller sees what to pay; paying sends the extras.
         $this->actingAs($this->seller)->get("/seller/orders/{$order->public_id}")->assertInertia(fn (AssertableInertia $page) => $page->where('order.kind', 'extra_portals'));

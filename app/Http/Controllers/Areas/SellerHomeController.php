@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Areas;
 
+use App\Domain\Billing\Enums\OrderKind;
+use App\Domain\Billing\Enums\OrderStatus;
+use App\Domain\Billing\Models\Order;
 use App\Domain\Buyer\Invitations;
 use App\Domain\Dashboard\ActionDashboard;
 use App\Domain\Enquiry\Models\Enquiry;
@@ -102,6 +105,8 @@ class SellerHomeController extends Controller
             ->get();
         $enquiries = Enquiry::acrossAgencies()->whereIn('listing_id', $models->pluck('id'))->latest('received_at')->get()->groupBy('listing_id');
         $reviews = ListingReview::query()->whereIn('listing_id', $models->pluck('id'))->orderBy('id')->get()->keyBy('listing_id');
+        $portalsDue = Order::query()->with('items')->where('kind', OrderKind::ExtraPortals)->where('status', OrderStatus::Pending)
+            ->whereIn('listing_id', $models->pluck('id'))->latest('id')->get()->unique('listing_id')->keyBy('listing_id');
 
         $listings = $models
             ->map(fn (Listing $listing) => [
@@ -125,6 +130,11 @@ class SellerHomeController extends Controller
                 'canSubmit' => $listing->seller_package_id !== null && $listing->status === ListingStatus::Draft,
                 'score' => ($score = $scores->store($listing, $scores->for($listing)))['score'],
                 'coach' => CoachController::forListing($listing), // Sprint 16.1
+                // QA, 2 Jan 2027: extra portals HQ confirmed and waiting for payment, on My sale too (not only on the order page)
+                'portals_due' => ($due = $portalsDue->get($listing->id)) === null ? null : [
+                    'order' => $due->public_id, 'total_cents' => $due->total_cents,
+                    'portals' => $due->items->map(fn ($i) => preg_match('/^Listing on (.+?) \(/', (string) $i->description, $m) === 1 ? $m[1] : (string) $i->description)->values(),
+                ],
                 'nextFix' => $listing->status === ListingStatus::Draft ? $score['next'] : null,
                 // The full address on the site that shows it (Soldly Homes for private sellers): retest 30 Dec 2026, Sprint 70.10.
                 'url' => in_array($listing->status, PublicListings::VISIBLE, true) ? $public->absoluteUrl($listing) : null,

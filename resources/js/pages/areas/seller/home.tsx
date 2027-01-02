@@ -32,6 +32,8 @@ interface SellerListing {
     package: string | null;
     /** Sprint 75.2: "Your package" with upgrades at the difference only. */
     packages?: PackageChoicesData | null;
+    /** QA, 2 Jan 2027: extra portals HQ confirmed, waiting for the seller to pay. */
+    portals_due?: { order: string; total_cents: number; portals: string[] } | null;
     review: { status: string; label: string; reason: string | null; due_at: string } | null;
     canSubmit: boolean;
     score?: number;
@@ -251,9 +253,10 @@ export default function SellerHome({
                         Get a free price estimate to start your listing, or choose a package first and list your home with it.
                     </EmptyState>
                 ) : (
-                    <ul className="divide-brand-line divide-y">
+                    // QA, 2 Jan 2027: each listing in its own card, so several listings are easy to tell apart
+                    <ul className="space-y-4">
                         {listings.map((listing) => (
-                            <li key={listing.id} className="py-3">
+                            <li key={listing.id} className="border-brand-line rounded-2xl border bg-white p-4 shadow-sm sm:p-5">
                                 <div className="flex flex-wrap items-center gap-4">
                                     <span
                                         className="bg-brand-mint text-brand-green inline-flex size-11 items-center justify-center rounded-lg"
@@ -320,6 +323,31 @@ export default function SellerHome({
                                         </Link>
                                     )}
                                 </div>
+                                {listing.portals_due && (
+                                    <div
+                                        className="bg-tone-blue-bg text-tone-blue-fg mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl p-3"
+                                        role="status"
+                                    >
+                                        <p className="text-sm">
+                                            HQ confirmed your extra portals:{' '}
+                                            {listing.portals_due.portals.map((name, i) => (
+                                                <span key={name}>
+                                                    {i > 0 && ', '}
+                                                    <strong>{name}</strong>
+                                                </span>
+                                            ))}
+                                            . Your home goes there as soon as you pay.
+                                        </p>
+                                        <button
+                                            type="button"
+                                            className="bg-brand-ink inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-white"
+                                            onClick={() => router.post(`/seller/orders/${listing.portals_due?.order}/pay`)}
+                                            aria-label={`Pay for the extra portals for ${listing.address}`}
+                                        >
+                                            Pay ${(listing.portals_due.total_cents / 100).toFixed(2)}
+                                        </button>
+                                    </div>
+                                )}
                                 {listing.packages && <PackagePanel listingId={listing.id} address={listing.address} data={listing.packages} />}
                                 {listing.score !== undefined && (
                                     <p className="mt-2 flex items-center gap-2 text-sm">
